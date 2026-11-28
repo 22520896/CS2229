@@ -131,13 +131,13 @@ def show_mechanism(mechanism):
         )
     with c2:
         metric = st.selectbox(
-            "Điểm",
-            ["Chuẩn hóa · Paper/Ours", "Accuracy · Ours"],
+            "Thang đo",
+            ["Accuracy chuẩn hóa · Paper/Ours", "Accuracy gốc · Ours"],
             key=mechanism + "_metric",
         )
     with c3:
         models = model_picker(E.NAMES.values(), mechanism + "_models")
-    normalized = metric.startswith("Chuẩn")
+    normalized = metric == "Accuracy chuẩn hóa · Paper/Ours"
     dataset = None if scope == "Tổng hợp" else scope
     # Calculate using frozen author anchors and complete cohorts before display filters.
     series = E.mechanism_series(mechanism, dataset, normalized, fraction)
@@ -145,9 +145,6 @@ def show_mechanism(mechanism):
     own = base if dataset is None else base.loc[base.dataset.eq(dataset)]
     shown = own.loc[own.model.map(E.NAMES).isin(models)]
     fits = sum(len(json.loads(v)) for v in shown.successful_seeds)
-    st.caption(
-        f"{shown.dataset.nunique()} dataset · {len(shown)} ô điều kiện · {fits} fit · Cấu hình công bố"
-    )
     if series.empty:
         st.info("Chọn ít nhất một model.")
         return
@@ -169,6 +166,9 @@ def show_mechanism(mechanism):
         download_table(series, mechanism + ".csv", mechanism + "_export")
     show_case(own.loc[own.model.map(E.NAMES).isin(models)], mechanism, mechanism)
     with st.expander("Nguồn & phạm vi"):
+        st.write(
+            f"{shown.dataset.nunique()} dataset · {len(shown)} ô điều kiện · {fits} fit · Cấu hình công bố"
+        )
         st.write(
             "Paper: trung bình HPO/shuffles. Ours: một cấu hình công bố mỗi điều kiện, đủ seed."
         )
@@ -218,10 +218,6 @@ def is_control(key):
         "live_n_test",
         "live_seed",
         "live_models",
-        "live_f1",
-        "live_f2",
-        "live_xlim",
-        "live_ylim",
         "live_smoothing_levels",
         "live_smoothing_k",
         "live_smoothing_robust",
@@ -233,12 +229,8 @@ def is_control(key):
         "live_removal_parts",
         "bench_source",
         "bench_panel",
-        "bench_path",
-        "bench_csv_panel",
-        "bench_shuffles",
-        "bench_iterations",
-        "bench_custom_task",
         "bench_paper_budget",
+        "bench_reproduce_budget_mode",
     }
     return (
         key in names
@@ -267,7 +259,6 @@ def main():
         label_visibility="collapsed",
         key="page",
     )
-    st.sidebar.caption("NeurIPS 2022 · Demo & bằng chứng")
     st.sidebar.link_button(
         "PDF tổng hợp", E.link("reproduce/report/bao-cao-tai-hien.pdf")
     )

@@ -89,7 +89,7 @@ def coverage():
         }
     )
     frame["Độ phủ (%)"] = frame.percent
-    frame["Phạm vi"] = "Chưa replay đầy đủ paper"
+    frame["Phạm vi"] = "Catalog/ngân sách đã chốt · không phải toàn paper"
     frame.loc[
         frame.key.isin(["noise_features", "rotation", "target_smoothing"]), "Phạm vi"
     ] = "Một cấu hình/điều kiện; đủ repeats"
@@ -97,7 +97,7 @@ def coverage():
 
 
 def paper_inventory():
-    from demo.progress_estimates import all_estimates, figure_estimate
+    from demo.progress_estimates import all_estimates, figure_estimate, progress_fields
 
     estimates = all_estimates()
     rows = []
@@ -122,11 +122,10 @@ def paper_inventory():
                 "ID": f"Figure {n}",
                 "Nội dung": FIGURES[n],
                 "Loại": "Hình chính" if n <= 5 else "Hình phụ lục",
-                "Phân tích tác giả": "Đã tính lại"
+                "Phân tích tác giả": "Đã chạy lại phân tích từ CSV"
                 if r.author_results_analysis
                 else "Chưa có đầu vào",
-                "Ước lượng tự train (%)": figure_estimate(n, estimates)["percent"],
-                "Cơ sở ước lượng": figure_estimate(n, estimates)["basis"],
+                **progress_fields(figure_estimate(n, estimates)),
                 "Tự chạy": own,
                 "Bằng chứng": link("notebooks/" + r.author_notebook)
                 if r.author_results_analysis
@@ -140,7 +139,7 @@ def paper_inventory():
                 "ID": f"Table {table}",
                 "Nội dung": str(group.model.iloc[0]) + f" · {len(group)} tham số",
                 "Loại": "Bảng siêu tham số",
-                "Phân tích tác giả": "Đã đối chiếu danh mục",
+                "Phân tích tác giả": "Đã trích bảng tham số",
                 "Tự chạy": "Dùng cấu hình công bố; HPO có phạm vi riêng",
                 "Bằng chứng": link("notebooks/appendix_a1_a3_catalog.ipynb"),
             }
@@ -150,7 +149,7 @@ def paper_inventory():
             "ID": "A.1",
             "Nội dung": "Danh mục benchmark · 57 thiết lập",
             "Loại": "Danh mục",
-            "Phân tích tác giả": "Đã đối chiếu OpenML",
+            "Phân tích tác giả": "Đã kiểm tra 57 thiết lập với OpenML",
             "Tự chạy": "57/57 có output; không phải đủ HPO",
             "Bằng chứng": link("notebooks/appendix_a1_a3_catalog.ipynb"),
         }
@@ -162,14 +161,14 @@ def paper_inventory():
                 "ID": "A.4 · " + name,
                 "Nội dung": f"Hồi quy · {len(group)} hệ số",
                 "Loại": "Phân tích định lượng",
-                "Phân tích tác giả": "Python/R đã đối chiếu",
+                "Phân tích tác giả": "Đã chạy lại hồi quy; kiểm tra kết quả Python–R",
                 "Tự chạy": "Phân tích từ CSV tác giả",
                 "Bằng chứng": link("notebooks/appendix_a4_regression.ipynb"),
             }
         )
     for identifier, title, status in [
         ("A.2", "Chi tiết benchmark và thời gian", "Có phân tích Figure6–17"),
-        ("A.3", "Không gian siêu tham số", "Đã đối chiếu 8 bảng / 70 mục"),
+        ("A.3", "Không gian siêu tham số", "Đã trích 8 bảng / 70 mục tham số"),
         ("A.5", "Quy trình chọn dataset", "Thiếu log ứng viên để tái lập đầy đủ"),
         ("A.6", "Đối chiếu benchmark khác", "Chưa tái lập toàn bộ phép đối chiếu"),
         ("A.7", "Bayesian optimization", "Đã phân tích Figure 33–34"),
@@ -196,7 +195,11 @@ def paper_inventory():
 
 def paper_scope():
     """Source HPO-budget estimates, explicitly distinct from protocol parity."""
-    from demo.progress_estimates import all_estimates
+    from demo.progress_estimates import (
+        all_estimates,
+        benchmark_breakdown,
+        progress_fields,
+    )
 
     estimates = all_estimates()
     rows = []
@@ -205,7 +208,7 @@ def paper_scope():
             "Figure 1",
             "Benchmark",
             "4 nhóm; HPO tối đa 400 cấu hình/model/setting, default-first, chọn validation",
-            "HPO có phạm vi riêng; bộ đối chứng cân bằng 24/57 thiết lập",
+            "Reproduce: từng model / cân bằng · cohort 24/57 thiết lập · không train thêm",
             "Chưa đủ toàn bộ mô hình, ngân sách và quy trình gốc",
         ),
         (
@@ -310,14 +313,14 @@ def paper_scope():
             "A.1–A.3",
             "Dataset / siêu tham số",
             "Danh mục 57 thiết lập và 8 bảng HPO; protocol chi tiết",
-            "Đã đối chiếu danh mục; có cấu hình nguồn",
-            "Đối chiếu tài liệu, không có % tự train riêng",
+            "Đã kiểm tra 57 thiết lập với OpenML; trích 8 bảng / 70 mục tham số",
+            "Kiểm tra danh mục và trích tham số; không phải train/đánh giá model",
         ),
         (
             "A.4",
             "Hồi quy định lượng",
             "Bốn mô hình hồi quy trên kết quả thực nghiệm gốc",
-            "Đã chạy phân tích từ CSV tác giả, đối chiếu Python/R",
+            "Đã chạy lại 4 phân tích hồi quy từ CSV tác giả; kiểm tra kết quả Python–R",
             "Phân tích kết quả tác giả, không phải tự train benchmark",
         ),
         (
@@ -354,15 +357,23 @@ def paper_scope():
                 "Hạng mục": name,
                 "Phạm vi gốc": required,
                 "Đã thực hiện": own,
-                "Ước lượng tự train (%)": estimated["percent"]
-                if not figure.startswith("A.")
-                else None,
-                "Cơ sở ước lượng": estimated["basis"],
-                "Cấu hình được tính": estimated["numerator"],
-                "Ngân sách tham chiếu": estimated["denominator"],
+                **progress_fields(estimated, training=not figure.startswith("A.")),
                 "Còn thiếu / giới hạn": missing,
             }
         )
+        if figure == "Figure 1":
+            for detail in benchmark_breakdown():
+                item = detail["estimate"]
+                rows.append(
+                    {
+                        "Paper": "Figure 1 · " + detail["label"],
+                        "Hạng mục": detail["label"],
+                        "Phạm vi gốc": detail["paper_scope"],
+                        "Đã thực hiện": detail["completed"],
+                        **progress_fields(item),
+                        "Còn thiếu / giới hạn": item["missing"],
+                    }
+                )
     return pd.DataFrame(rows)
 
 

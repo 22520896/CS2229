@@ -38,7 +38,9 @@
     "demo/data/author_anchors.csv": "b13b40820e0be5aca7c2052e31cb5207f83f2d92d6589f9bc77e3f09a295d756",
     "demo/data/normalization.json": "78089475de67933b4b70878a333ae7543f2674aeb60217e5eb0a50fe3ccff2f2",
     "demo/data/execution.json": "542631f8653ef52aa8324174b703b1ca3188fd84767b65e13698c8c15f2992da",
-    "demo/data/progress_targets.json": "6e08dd0960538ce05c95f8d25e31c9aaa25bc9aeb74eca8209a7475bc2c84180"
+    "demo/data/progress_targets.json": "6e08dd0960538ce05c95f8d25e31c9aaa25bc9aeb74eca8209a7475bc2c84180",
+    "figures/figure_16.csv.gz": "5f80ae2ffa2f9dcce30f5977b986c6af5b755c598430c1c1cfaa7e06d91ded1d",
+    "figures/figure_17.csv.gz": "54c3a7528879b7afb293f604b9210eb0f36ba15a24b0c3694c9ff82c3e64f6b5"
   },
   "hash_policy": "csv/json CRLF-to-LF; other files byte-exact"
 }

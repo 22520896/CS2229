@@ -12,8 +12,8 @@
       "sha256": "8b19d57196c228069de251e25434a9a0051273716c975b87f99547ba1ee34f3c"
     },
     "README.md": {
-      "bytes": 6218,
-      "sha256": "35783d7c39834b7a42ad5ddc359f81e0a481255d24cbdf7ce4afd46a481d7b82"
+      "bytes": 6412,
+      "sha256": "7351210cdfa58c8ae09d29d6d1c157f0bc590beece8dc43a3154806be92601d6"
     },
     "configs/frozen_training_sources.json": {
       "bytes": 5484,
@@ -274,6 +274,22 @@
     "training/source/uv.lock": {
       "bytes": 151936,
       "sha256": "3a30b5b005e2a99a90280a892b3312d35ada21f1dac862160ce327d1e4f92eb6"
+    },
+    "figures/presentation/hpo-benchmark.png": {
+      "bytes": 1424122,
+      "sha256": "b41e6be9827c9e2714b658aa36cda257a5ec1dd234324d9d40ec23421274ee5f"
+    },
+    "figures/presentation/mechanisms-paper-vs-ours.png": {
+      "bytes": 125376,
+      "sha256": "47aa9b375f037ece698b052114b171016590f01782fc1f9e9c7d6b22d796408e"
+    },
+    "figures/presentation/provenance.json": {
+      "bytes": 1770,
+      "sha256": "828c60980659b765a414cd73400cc7e7169c9e22413f53c7c6c0cecb6d266143"
+    },
+    "figures/presentation/README.md": {
+      "bytes": 1161,
+      "sha256": "dddae34f55a95309ab9eb17da9b15362607cd06641f59b94331540f9f90f2f40"
     }
   },
   "repository_dependencies": {
@@ -286,20 +302,20 @@
       "sha256": "81afae29260ef2f8560ced117bbd1ef38f34058b3c74fe07cccf1f434f2b2838"
     },
     "evidence/python_r_parity.json": {
-      "bytes": 2273,
-      "sha256": "62bd14f72c0c3cb02ca89b765be4a5429f081a41ea4d654e935a31bcd142c387"
+      "bytes": 2181,
+      "sha256": "9d7628d40e2f94d6da7a159cf04756091b3547454e84c709215014cc16e77ea5"
     },
     "evidence/appendix_parity.json": {
-      "bytes": 3705,
-      "sha256": "56cbbf691e66166888f8143ba47b6ff7167345c85066e688da97b096de669736"
+      "bytes": 3557,
+      "sha256": "03331ed55d4d90df48b3ca031103528837e92e4bba84441a70be9c7a447ad25e"
     },
     "evidence/published_parity.json": {
-      "bytes": 698,
-      "sha256": "fcb6fae6e124b5433adc7bcc720d72d66c108b9f230cef0d3680d1e551fbd977"
+      "bytes": 675,
+      "sha256": "538f57e77172a3e1296f68c82ec0f6ba6c96d5b469a71149aad87d30efcab9d3"
     },
     "evidence/project_snapshot.json": {
-      "bytes": 3696,
-      "sha256": "0534851ef8550c5aaf803bfcdd91c4759ea6279d4baba9c6f3c9e890360d9ec1"
+      "bytes": 3564,
+      "sha256": "27e3ccca32c7d6162204df7abbf313d548f8d1802686f30a460670f4ed3ca18d"
     }
   },
   "main_pdf": "report/bao-cao-tai-hien.pdf",

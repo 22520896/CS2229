@@ -1,9 +1,11 @@
-"""Preserved benchmark CSV/analysis controls; incomplete self-run curves stay secondary."""
+"""Automatic, read-only Paper/Reproduce benchmarks with one or four panels."""
 
+import pandas as pd
 import streamlit as st
 
-from demo import benchmark as B, evidence as E
-from demo.charts import benchmark_chart
+from demo import evidence as E
+from demo.charts import benchmark_chart, benchmark_grid, benchmark_panel_title
+from demo import reproduce_data as R
 
 PANELS = {
     "Numeric · classification": "numerical_classification_medium",
@@ -11,136 +13,116 @@ PANELS = {
     "Categorical · classification": "categorical_classification_medium",
     "Categorical · regression": "categorical_regression_medium",
 }
+ALL_PANELS = "Tất cả · 2×2"
 
 
-def display(frame, key):
-    if frame.empty:
-        st.info("Không có dữ liệu cho lựa chọn này.")
-        return
-    options = frame.model.unique().tolist()
-    if key + "_models" in st.session_state:
-        st.session_state[key + "_models"] = [
-            v for v in st.session_state[key + "_models"] if v in options
-        ]
-    models = st.multiselect(
-        "Model",
-        frame.model.unique().tolist(),
-        default=frame.model.unique().tolist(),
-        key=key + "_models",
-    )
-    visible = frame.loc[frame.model.isin(models)]
-    if visible.empty:
-        st.info("Chọn ít nhất một model.")
-        return
-    st.plotly_chart(
-        benchmark_chart(visible, log_x=True), width="stretch", key=key + "_chart"
-    )
-    with st.expander("Số liệu"):
-        st.dataframe(visible, hide_index=True, width="stretch")
-        st.download_button(
-            "CSV đường HPO",
-            visible.to_csv(index=False).encode("utf-8-sig"),
-            "benchmark-curves.csv",
-            "text/csv",
-            key=key + "_download",
-        )
+def source_frames(source, mode=R.PER_MODEL):
+    """Reproduce is OUR verified summary CSV, never the author's cached raw CSV."""
+    return {
+        name: E.benchmark_series("Paper", panel)
+        if source == "Paper"
+        else R.series(panel, mode)
+        for name, panel in PANELS.items()
+    }
 
 
 def render():
-    source = st.radio(
-        "Nguồn kết quả",
-        ["Paper · đã kiểm chứng", "CSV của bạn"],
-        horizontal=True,
-        key="bench_source",
+    E.verify_sources()
+    # Retain existing browser sessions when replacing the old source labels.
+    current = st.session_state.get("bench_source")
+    if current == "CSV của bạn":
+        st.session_state["bench_source"] = "Reproduce"
+    elif current == "Paper · đã kiểm chứng":
+        st.session_state["bench_source"] = "Paper"
+    a, b = st.columns([1, 2])
+    source = a.radio(
+        "Nguồn kết quả", ["Paper", "Reproduce"], horizontal=True, key="bench_source"
     )
-    panel_name = st.selectbox("Nhóm dữ liệu", list(PANELS), key="bench_panel")
-    if source.startswith("Paper"):
-        frame = E.benchmark_series("Paper", PANELS[panel_name])
-        budget = st.slider(
-            "Ngân sách hiển thị", 10, 400, 400, 10, key="bench_paper_budget"
+    panel_name = b.selectbox("Nhóm dữ liệu", [ALL_PANELS, *PANELS], key="bench_panel")
+    mode = R.PER_MODEL
+    if source == "Reproduce":
+        mode = st.radio(
+            "Ngân sách HPO",
+            [R.PER_MODEL, R.BALANCED],
+            horizontal=True,
+            key="bench_reproduce_budget_mode",
         )
+    frames = source_frames(source, mode)
+    budget = (
+        st.slider("Ngân sách hiển thị", 10, 400, 400, 10, key="bench_paper_budget")
+        if source == "Paper"
+        else None
+    )
+    options = list(
+        dict.fromkeys(
+            model for frame in frames.values() for model in frame.model.unique()
+        )
+    )
+    key = "bench_" + source.lower() + "_models"
+    if key in st.session_state:
+        st.session_state[key] = [
+            model for model in st.session_state[key] if model in options
+        ]
+    models = st.multiselect("Model", options, default=options, key=key)
+    if not models:
+        st.info("Chọn ít nhất một model.")
+        return
+    selected = frames if panel_name == ALL_PANELS else {panel_name: frames[panel_name]}
+    visible = {}
+    exports = []
+    for name, frame in selected.items():
+        block = frame.loc[frame.model.isin(models)].copy()
+        if budget is not None:
+            block = block.loc[block["rank"] <= budget].copy()
+        visible[name] = block
+        exports.append(block.assign(panel=PANELS[name], source=source))
+    if source == "Reproduce":
         st.caption(
-            f"CSV tác giả · {int(frame.datasets.iloc[0])} dataset · 15 hoán vị · chọn bằng validation"
+            "Cùng tập dataset; mỗi model dừng tại ngân sách đủ seed."
+            if mode == R.PER_MODEL
+            else "Cùng tập dataset và cùng ngân sách cho tất cả model."
         )
-        display(frame.loc[frame["rank"] <= budget], "bench_paper")
-    with st.expander("Đọc CSV / tính lại HPO", expanded=source == "CSV của bạn"):
-        path = st.text_input(
-            "Đường dẫn CSV / CSV.GZ",
-            str(E.ROOT / ".cache/benchmark.csv.gz"),
-            key="bench_path",
+    if panel_name == ALL_PANELS:
+        figure = benchmark_grid(visible)
+    else:
+        block = visible[panel_name]
+        if block.empty:
+            st.info("Nhóm này không có output cho model đã chọn.")
+            return
+        figure = benchmark_chart(
+            block, log_x=True, title=benchmark_panel_title(panel_name, block)
         )
-        uploaded = st.file_uploader(
-            "Hoặc upload CSV kết quả", type=["csv"], key="bench_upload"
-        )
-        if st.button("Đọc CSV", key="bench_read"):
-            try:
-                content = uploaded.getvalue() if uploaded is not None else path
-                with st.spinner("Đang đọc CSV…"):
-                    frame = B.read_csv(content)
-                st.session_state["_bench_input"] = frame
-                st.session_state.pop("_bench_result", None)
-            except (ValueError, OSError, UnicodeError):
-                st.error(
-                    "Không đọc được CSV. Cần model_name, data__keyword, mean_val_score và mean_test_score."
-                )
-        imported = st.session_state.get("_bench_input")
-        if imported is not None:
-            panels = (
-                sorted(imported.benchmark.dropna().unique())
-                if "benchmark" in imported
-                else ["custom"]
-            )
-            panel = st.selectbox("Nhóm trong CSV", panels, key="bench_csv_panel")
-            if "benchmark" not in imported:
-                task = st.radio(
-                    "Loại bài toán CSV",
-                    ["Classification", "Regression"],
-                    horizontal=True,
-                    key="bench_custom_task",
-                )
-                panel = "custom_" + task.lower()
-            a, b = st.columns(2)
-            shuffles = a.slider("Số lần xáo", 3, 30, 15, key="bench_shuffles")
-            iterations = b.slider(
-                "Iteration tối đa", 10, 400, 400, 10, key="bench_iterations"
-            )
-            identity = (panel, shuffles, iterations)
-            if st.button("Tính lại đường HPO", type="primary", key="bench_compute"):
-                try:
-                    from demo.live import ensure_resources
-
-                    ensure_resources()
-                    with st.spinner("Đang chọn bằng validation và tổng hợp…"):
-                        result, has_defaults = B.curves(
-                            imported, panel, shuffles, iterations
-                        )
-                    st.session_state["_bench_result"] = (identity, result, has_defaults)
-                except ValueError as exc:
-                    st.error(str(exc))
-            stored = st.session_state.get("_bench_result")
-            if stored and stored[0] == identity:
-                if not stored[2]:
-                    st.info(
-                        "CSV không có default; đường cong bắt đầu từ các cấu hình random."
-                    )
-                display(stored[1], "bench_imported")
-        st.caption(
-            "Tính lại phân tích CSV, không train. Dùng engine Python đã đối chiếu R; giữ default-first và validation-only."
-        )
-    with st.expander("Kết quả benchmark tự chạy · phạm vi hạn chế"):
-        st.caption(
-            "24/57 thiết lập trong bộ đối chứng cân bằng; chưa đủ để đại diện toàn benchmark paper."
-        )
-        frame = E.benchmark_series("Ours", PANELS[panel_name])
-        st.dataframe(
-            frame.groupby("model").tail(1)[["model", "rank", "mean", "low", "high"]],
-            hide_index=True,
-            width="stretch",
-        )
+    st.plotly_chart(figure, width="stretch", key="bench_chart")
+    with st.expander("Số liệu & nguồn"):
+        data = pd.concat(exports, ignore_index=True)
+        st.dataframe(data, hide_index=True, width="stretch")
         st.download_button(
-            "CSV bằng chứng tự chạy",
-            frame.to_csv(index=False).encode("utf-8-sig"),
-            "benchmark-ours-partial.csv",
+            "CSV đường HPO",
+            data.to_csv(index=False).encode("utf-8-sig"),
+            "benchmark-" + source.lower() + ".csv",
             "text/csv",
-            key="bench_own_download",
+            key="bench_download",
+        )
+        path = (
+            "figures/figure_01.csv"
+            if source == "Paper"
+            else "demo/data/reproduce_curves.csv"
+        )
+        if source == "Paper":
+            st.markdown(f"[CSV nguồn]({E.link(path)})")
+        else:
+            st.caption("Nguồn: " + path + " · snapshot 28/11/2026")
+            limits = data.groupby(["panel", "model"], as_index=False)["rank"].max()
+            st.dataframe(
+                limits.rename(
+                    columns={"panel": "Nhóm", "model": "Model", "rank": "Lượt HPO"}
+                ),
+                hide_index=True,
+                width="stretch",
+            )
+            st.caption(
+                "SAINT có ít cấu hình hơn nên chế độ cân bằng chỉ còn 2–3 lượt ở numeric. Đường ngắn không phải tổng số lượt đã train."
+            )
+        st.caption(
+            "15 hoán vị · Default-first · Chọn cấu hình bằng validation · Đường chấm là default. Paper và Reproduce có cohort/ngân sách riêng, không ghép thành phép so trực tiếp."
         )

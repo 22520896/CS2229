@@ -5,4 +5,15 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
+.runtime/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pkl
+*.pickle
+*.pt
+*.pth
 demo/upstream/data/

@@ -101,6 +101,8 @@ class UpstreamAndLive(unittest.TestCase):
             settings={"levels": [0.5], "train_parts": ["removed"]},
         )
         self.assertEqual(result["output"].trained_on.tolist(), ["removed"])
+        self.assertEqual(result["output"].model.tolist(), ["RandomForest"])
+        self.assertEqual(result["fits"].model.tolist(), ["RandomForest"])
         both = L.compare(
             "remove",
             data,
@@ -109,6 +111,57 @@ class UpstreamAndLive(unittest.TestCase):
             settings={"levels": [0.5], "train_parts": ["kept", "removed"]},
         )
         self.assertEqual(set(both["output"].trained_on), {"kept", "removed"})
+        self.assertEqual(set(both["output"].model), {"RandomForest"})
+
+    def test_removed_branch_matches_direct_original_fits_for_selected_rf_and_mlp(self):
+        data = L.prepare(unit_fixture(), "class", 160, 80, 0)
+        train_labels, test_labels = data.y_train.copy(), data.y_test.copy()
+        models = ["RandomForest", "MLP"]
+        result = L.compare(
+            "remove",
+            data,
+            models,
+            [0],
+            settings={"levels": [0.0, 0.5], "train_parts": ["kept", "removed"]},
+        )
+        actual = result["output"]
+        self.assertEqual(len(actual), 6)
+        self.assertEqual(len(result["fits"]), 6)
+        self.assertEqual(set(actual.model), set(models))
+        self.assertFalse(
+            actual.loc[actual.trained_on.eq("removed"), "fraction"].eq(0).any()
+        )
+        with L.bounded():
+            order = L.T.rf_importance_order(data.X_train, data.y_train, 0)
+            for fraction in [0.0, 0.5]:
+                kept, removed = L.T.remove_least_important(
+                    data.X_train, data.X_test, order, fraction
+                )
+                for part, (train, test) in [("kept", kept), ("removed", removed)]:
+                    if not train.shape[1]:
+                        continue
+                    for model in models:
+                        expected = L.M.fit_score(
+                            model, train, data.y_train, test, data.y_test, 0
+                        )
+                        row = actual.loc[
+                            actual.model.eq(model)
+                            & actual.fraction.eq(fraction)
+                            & actual.trained_on.eq(part)
+                        ].iloc[0]
+                        self.assertEqual(row.test_acc, expected["test_acc"])
+                        self.assertEqual(row.n_features, train.shape[1])
+        np.testing.assert_array_equal(data.y_train, train_labels)
+        np.testing.assert_array_equal(data.y_test, test_labels)
+        empty = L.compare(
+            "remove",
+            data,
+            models,
+            [0],
+            settings={"levels": [0.0], "train_parts": ["removed"]},
+        )
+        self.assertTrue(empty["output"].empty)
+        self.assertTrue(empty["fits"].empty)
 
     def test_pinned_original_core_is_unchanged(self):
         source = L.verify_upstream()
@@ -236,76 +289,204 @@ class BenchmarkAndScope(unittest.TestCase):
             B.read_csv(b"model_name,mean_test_score\nMLP,0.9\n")
 
     def test_partial_grids_never_become_100_percent_paper(self):
-        from demo.progress_estimates import all_estimates
+        from demo.progress_estimates import all_estimates, CASE_COLUMN, BUDGET_COLUMN
 
         scope = I.paper_scope()
-        percent = scope["Ước lượng tự train (%)"]
-        self.assertTrue(percent.dropna().between(0, 100, inclusive="left").all())
+        percent = scope[BUDGET_COLUMN]
+        self.assertTrue(percent.dropna().between(0, 100).all())
+        # One verified complete HGBT scope may reach100%; it does not turn
+        # Figure1 or the representative mechanism budgets into full-paper100%.
+        self.assertLess(scope.set_index("Paper").loc["Figure 1", BUDGET_COLUMN], 100)
         estimates = all_estimates()
         self.assertAlmostEqual(estimates["Figure 2"]["percent"], 100 / 60)
         self.assertEqual(estimates["Figure 4b"]["percent"], 5.0)
         self.assertEqual(estimates["Figure 5"]["percent"], 5.0)
+        for key in ["Figure 2", "Figure 4b", "Figure 5"]:
+            self.assertEqual(estimates[key]["case_percent"], 100.0)
+            self.assertFalse(estimates[key]["case_lower_bound"])
+        self.assertEqual(estimates["Figure 3"]["case_numerator"], 111)
+        self.assertEqual(estimates["Figure 3"]["case_denominator"], 285)
+        self.assertEqual(estimates["Figure 4a"]["case_numerator"], 200)
+        self.assertEqual(estimates["Figure 4a"]["case_denominator"], 560)
+        self.assertTrue(scope[CASE_COLUMN].dropna().between(0, 100).all())
         self.assertEqual(estimates["Figure 1"]["denominator"], (35 * 7 + 24 * 8) * 400)
         self.assertEqual(estimates["Figure 8–11, 16–17"]["numerator"], 38006)
         self.assertTrue(scope["Cơ sở ước lượng"].str.len().gt(0).all())
         self.assertNotIn("Phân tích (%)", I.paper_inventory())
         self.assertNotIn("percent", I.work_volume())
 
+    def test_missing_condition_decreases_case_and_budget_coverage_separately(self):
+        from demo import evidence as E
+        from demo.progress_estimates import all_estimates
+
+        original = E.cells()
+        missing = original.loc[
+            original.mechanism.eq("noise_features") & original.reference_grid
+        ].index[0]
+        with patch.object(E, "cells", return_value=original.drop(index=missing)):
+            noise = all_estimates()["Figure 4b"]
+        self.assertEqual(noise["case_numerator"], 167)
+        self.assertEqual(noise["case_denominator"], 168)
+        self.assertAlmostEqual(noise["case_percent"], 100 * 167 / 168)
+        self.assertAlmostEqual(noise["percent"], 100 * 167 / (168 * 20))
+
+    def test_partial_benchmark_is_a_proven_lower_bound_not_all_models_on_all_settings(
+        self,
+    ):
+        from demo.progress_estimates import all_estimates
+
+        result = all_estimates()
+        benchmark = result["Figure 1"]
+        self.assertEqual(benchmark["case_numerator"], 171 + 56 + 24 + 72)
+        self.assertEqual(benchmark["case_denominator"], 437)
+        self.assertTrue(benchmark["case_lower_bound"])
+        self.assertLess(benchmark["case_percent"], 100.0)
+        large = result["Figure 8–11, 16–17"]
+        self.assertTrue(large["case_lower_bound"])
+        self.assertEqual(large["case_denominator"], 87)
+        self.assertEqual(large["case_numerator"], 64)
+        self.assertIsNone(result["A.4"]["case_percent"])
+
 
 class LiveAppFlows(unittest.TestCase):
-    def test_csv_read_compute_and_navigation_preserve_imported_results(self):
-        from tempfile import TemporaryDirectory
-        from pathlib import Path
+    def test_removal_ui_runs_selected_models_on_both_branches_with_family_tags(self):
+        import json
 
-        with TemporaryDirectory(
-            prefix="demo-csv-test-", dir=L.ROOT / ".cache"
-        ) as folder:
-            path = Path(folder) / "unit-results.csv"
-            frame = pd.DataFrame(
-                {
-                    "model_name": ["RandomForest"] * 6,
-                    "data__keyword": ["unit-fixture"] * 6,
-                    "mean_val_score": [0.60, 0.65, 0.70, 0.75, 0.80, 0.85],
-                    "mean_test_score": [0.62, 0.63, 0.68, 0.71, 0.72, 0.74],
-                    "hp": ["default"] + ["random"] * 5,
-                }
-            )
-            frame.to_csv(path, index=False)
+        with patch("demo.live_ui.raw_data", return_value=unit_fixture()):
             app = AppTest.from_file(
                 str(L.ROOT / "demo/app.py"), default_timeout=30
             ).run()
-            app.radio(key="bench_source").set_value("CSV của bạn").run()
-            app.text_input(key="bench_path").set_value(str(path)).run()
-            app.button(key="bench_read").click().run()
+            app.radio(key="live_module").set_value("Noise / removal").run()
+            app.multiselect(key="live_models").set_value(["RandomForest", "MLP"]).run()
+            app.button(key="live_prepare").click().run()
+            app.radio(key="live_feature_mode").set_value(
+                "Bỏ feature ít quan trọng"
+            ).run()
+            self.assertEqual(
+                app.multiselect(key="live_removal_parts").options,
+                ["Feature giữ lại", "Feature đã bỏ"],
+            )
+            app.button(key="live_run_remove").click().run()
             self.assertFalse(app.exception)
             self.assertFalse(app.error)
-            app.slider(key="bench_shuffles").set_value(3).run()
-            app.button(key="bench_compute").click().run()
+            plot = json.loads(app.get("plotly_chart")[0].proto.spec)
+            self.assertEqual(len(plot["data"]), 4)
+            self.assertEqual(
+                {r["meta"]["family"] for r in plot["data"]}, {"Tree-based", "DNN"}
+            )
+            for line in plot["data"]:
+                self.assertIn("[" + line["meta"]["family"] + "]", line["name"])
+                self.assertNotIn("GBT", line["name"])
+            result = app.session_state["_live_result_remove"][1]
+            self.assertEqual(set(result["fits"].model), {"RandomForest", "MLP"})
+            self.assertEqual(len(result["fits"]), 6)
+            app.multiselect(key="live_removal_parts").set_value(["removed"]).run()
+            app.multiselect(key="live_levels_remove").set_value([0.0]).run()
+            app.button(key="live_run_remove").click().run()
             self.assertFalse(app.exception)
             self.assertFalse(app.error)
-            self.assertGreater(len(app.get("plotly_chart")), 0)
+            self.assertTrue(
+                any("Không có fit" in message.value for message in app.info)
+            )
+
+    def test_reproduce_loads_real_saved_csv_without_upload_or_reanalysis(self):
+        from demo.benchmark_ui import ALL_PANELS, PANELS
+        from demo import benchmark as B
+
+        with (
+            patch.object(
+                B, "curves", side_effect=AssertionError("Unexpected reanalysis")
+            ),
+            patch.object(L, "run", side_effect=AssertionError("Unexpected fit")),
+        ):
+            app = AppTest.from_file(
+                str(L.ROOT / "demo/app.py"), default_timeout=30
+            ).run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.selectbox(key="bench_panel").value, ALL_PANELS)
+            app.radio(key="bench_source").set_value("Reproduce").run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.error)
+            self.assertEqual(len(app.get("file_uploader")), 0)
+            self.assertEqual(len(app.text_input), 0)
+            self.assertFalse(
+                any(
+                    button.label in {"Đọc CSV", "Tính lại đường HPO"}
+                    for button in app.button
+                )
+            )
+            table = app.dataframe[0].value
+            self.assertEqual(set(table.source), {"Reproduce"})
+            self.assertEqual(
+                table.groupby("panel")["rank"].max().to_dict(),
+                dict(zip(PANELS.values(), [400, 400, 400, 400])),
+            )
+            app.radio(key="bench_reproduce_budget_mode").set_value(
+                "Cân bằng giữa các model"
+            ).run()
+            self.assertEqual(
+                app.dataframe[0].value.groupby("panel")["rank"].max().to_dict(),
+                dict(zip(PANELS.values(), [2, 3, 29, 23])),
+            )
+            app.selectbox(key="bench_panel").set_value("Numeric · regression").run()
+            self.assertFalse(app.exception)
+            self.assertEqual(
+                set(app.dataframe[0].value.panel), {PANELS["Numeric · regression"]}
+            )
             app.radio(key="page").set_value("Kết quả tự chạy").run()
             app.radio(key="page").set_value("Demo tương tác").run()
+            self.assertEqual(app.radio(key="bench_source").value, "Reproduce")
+            self.assertEqual(
+                app.radio(key="bench_reproduce_budget_mode").value,
+                "Cân bằng giữa các model",
+            )
+            self.assertEqual(
+                app.selectbox(key="bench_panel").value, "Numeric · regression"
+            )
             self.assertFalse(app.exception)
             self.assertGreater(len(app.get("plotly_chart")), 0)
 
-    def test_navigation_does_not_train_and_original_five_modules_exist(self):
+    def test_navigation_keeps_four_modules_and_migrates_removed_boundary(self):
         from demo.live_ui import MODULES
 
         with patch.object(L, "run", side_effect=AssertionError("Unexpected fit")):
-            app = AppTest.from_file(
-                str(L.ROOT / "demo/app.py"), default_timeout=30
-            ).run()
+            app = AppTest.from_file(str(L.ROOT / "demo/app.py"), default_timeout=30)
+            app.session_state["_saved_controls"] = {
+                "live_module": "Decision boundary",
+                "live_f1": 0,
+                "live_xlim": (-2.5, 2.5),
+            }
+            app.run()
             self.assertFalse(app.exception)
-            self.assertEqual(len(MODULES), 5)
+            self.assertEqual(
+                MODULES,
+                ["Benchmark", "Target smoothing", "Noise / removal", "Rotation"],
+            )
+            self.assertEqual(app.radio(key="live_module").value, "Benchmark")
+            self.assertNotIn("Decision boundary", app.radio(key="live_module").options)
+            self.assertNotIn("live_f1", app.session_state["_saved_controls"])
             for name in MODULES:
                 app.radio(key="live_module").set_value(name).run()
                 self.assertFalse(app.exception, name + str(app.exception))
             app.radio(key="page").set_value("Tiến độ theo paper").run()
             self.assertFalse(app.exception)
-            displayed = app.dataframe[0].value["Ước lượng tự train (%)"]
-            self.assertFalse(displayed.str.contains("Chưa định lượng").any())
-            self.assertTrue(displayed.str.startswith(("≈ ", "— (")).all())
+            from demo.progress_estimates import CASE_COLUMN, BUDGET_COLUMN
+
+            displayed = app.dataframe[0].value
+            self.assertTrue(
+                displayed[BUDGET_COLUMN].str.startswith(("≈ ", "Không áp dụng")).all()
+            )
+            self.assertEqual(
+                displayed.set_index("Paper").loc["Figure 4b", CASE_COLUMN], "100.00%"
+            )
+            self.assertEqual(
+                displayed.set_index("Paper").loc["Figure 4b", BUDGET_COLUMN], "≈ 5.00%"
+            )
+            self.assertTrue(
+                displayed.set_index("Paper")
+                .loc["Figure 1", CASE_COLUMN]
+                .startswith("≥ ")
+            )
 
     def test_live_button_runs_once_and_keeps_result_when_switching_pages(self):
         with (

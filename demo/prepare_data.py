@@ -126,6 +126,8 @@ def write_manifest():
             "figure_21_caption.csv",
             "figure_23.csv",
             "figure_24.csv",
+            "figure_16.csv.gz",
+            "figure_17.csv.gz",
         ]
     ]
     paths += [

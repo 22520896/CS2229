@@ -4,12 +4,13 @@ import streamlit as st
 import pandas as pd
 
 from demo import evidence as E, inventory as I
+from demo.progress_estimates import CASE_COLUMN, BUDGET_COLUMN
 
 
 def render():
     st.header("Tiến độ theo paper")
     st.caption(
-        "Ước lượng theo khối lượng cấu hình / ngân sách paper · Không phải % khớp toàn protocol · Không cộng demo local"
+        "Hai thước đo riêng: trường hợp đủ seed và ngân sách cấu hình · Không phải % hoàn thành toàn paper"
     )
     mode = st.radio(
         "Danh mục",
@@ -21,7 +22,7 @@ def render():
     if mode == "Thực nghiệm theo paper":
         table = I.paper_scope()
         displayed = table[
-            ["Paper", "Hạng mục", "Ước lượng tự train (%)", "Đã thực hiện"]
+            ["Paper", "Hạng mục", CASE_COLUMN, BUDGET_COLUMN, "Đã thực hiện"]
         ]
     else:
         table = I.paper_inventory()
@@ -53,15 +54,23 @@ def render():
             [
                 "ID",
                 "Nội dung",
-                "Ước lượng tự train (%)",
+                CASE_COLUMN,
+                BUDGET_COLUMN,
                 "Phân tích tác giả",
                 "Tự chạy",
                 "Bằng chứng",
             ]
         ]
     displayed = displayed.copy()
-    displayed["Ước lượng tự train (%)"] = displayed["Ước lượng tự train (%)"].map(
-        lambda value: "— (không phải training)" if pd.isna(value) else f"≈ {value:.2f}%"
+    lower_bound = table["Mức tối thiểu"].eq(True)
+    displayed[CASE_COLUMN] = [
+        "Không áp dụng"
+        if pd.isna(value)
+        else ("≥ " if bounded else "") + f"{value:.2f}%"
+        for value, bounded in zip(table[CASE_COLUMN], lower_bound)
+    ]
+    displayed[BUDGET_COLUMN] = displayed[BUDGET_COLUMN].map(
+        lambda value: "Không áp dụng" if pd.isna(value) else f"≈ {value:.2f}%"
     )
     st.dataframe(
         displayed,
@@ -70,10 +79,17 @@ def render():
         height="auto",
         column_config={
             "Bằng chứng": st.column_config.LinkColumn(display_text="Mở"),
-            "Ước lượng tự train (%)": st.column_config.TextColumn(width="medium"),
+            CASE_COLUMN: st.column_config.TextColumn(
+                width="medium",
+                help="Mỗi dataset–model–điều kiện được tính một lần khi có cấu hình đủ seed; ≥ là mức tối thiểu có bằng chứng.",
+            ),
+            BUDGET_COLUMN: st.column_config.TextColumn(
+                width="medium",
+                help="Ước lượng số cấu hình đã train so với ngân sách tìm tham số; không chứng minh đã replay HPO.",
+            ),
             "Paper": st.column_config.TextColumn(width="small"),
             "Hạng mục": st.column_config.TextColumn(width="medium"),
-            "Đã thực hiện": st.column_config.TextColumn(width="large"),
+            "Đã thực hiện": st.column_config.TextColumn(width="medium"),
         },
     )
     if mode == "Thực nghiệm theo paper":
@@ -84,7 +100,8 @@ def render():
             row = table.set_index("Paper").loc[selected]
             st.write("**Paper:** " + row["Phạm vi gốc"])
             st.write("**Đã làm:** " + row["Đã thực hiện"])
-            st.write("**Cách tính %:** " + row["Cơ sở ước lượng"])
+            st.write("**Đã chạy đủ trường hợp:** " + row["Cơ sở trường hợp"])
+            st.write("**So với ngân sách tìm tham số:** " + row["Cơ sở ước lượng"])
             st.write("**Còn thiếu:** " + row["Còn thiếu / giới hạn"])
     st.download_button(
         "CSV phạm vi paper",
@@ -93,23 +110,35 @@ def render():
         "text/csv",
         key="progress_export",
     )
-    with st.expander("Cách tính % ước lượng"):
+    with st.expander("Cách tính hai cột %"):
         st.write(
-            "100 × cấu hình đủ seed đã xác minh / ngân sách cấu hình của paper, chỉ cộng khi cùng dataset, model và điều kiện. Các seed thuộc cùng cấu hình không đếm thành cấu hình mới."
+            "Đã chạy đủ trường hợp = 100 × trường hợp có ít nhất một cấu hình đủ seed / grid trường hợp nguồn. Một trường hợp là dataset × model × điều kiện, không nhân số cấu hình HPO."
         )
         st.write(
-            "Ba cơ chế: mẫu số là grid gốc × ngân sách HPO tại hạng 20/30/60 trong script tác giả. Một cấu hình/điều kiện tương đương khoảng 1/ngân sách; số hoán vị là bước phân tích, không nhân thành số lượt train."
+            "Dấu ≥ là mức tối thiểu suy ra được từ các nhóm đã kiểm chứng. Không coi mọi model đều đủ trên một dataset chỉ vì dataset đó có output. Benchmark dùng 437 cặp của Figure1; nhánh 50K dùng các cặp trong CSV Figure16–17."
+        )
+        st.write(
+            "So với ngân sách tìm tham số = 100 × cấu hình đủ seed / ngân sách cấu hình tham chiếu. Đây là ước lượng khối lượng, không phải phần trăm đã hoàn thành quy trình HPO."
+        )
+        st.write(
+            "Noise/Rotation/Smoothing đã đủ grid nên cột đầu là 100%. Cột sau lần lượt khoảng 5%, 5%, 1,67% vì đang dùng một cấu hình công bố/điều kiện, thay vì tìm lại ở hạng 20/20/60. Hoán vị tái sử dụng output, không nhân thành lượt train."
         )
         st.write(
             "Đây là ước lượng khối lượng, không phải xác nhận đã tái hiện đúng mọi bước. Hạng HPO có default và khoảng trống nên không phải đếm chính xác lịch sử. Nhánh 50K dùng tổng nhóm HPO đủ repeats của snapshot, chưa khẳng định khớp từng cohort. Các Figure dùng chung training không được cộng lại thành % tổng."
+        )
+        st.write(
+            "Các hàng con Figure1 tách Tree-based/DNN, vẫn chia cho số cặp gốc trong Figure1 × 400. Tỷ lệ Catalog trong cột Đã thực hiện dùng phạm vi tự chạy đã chốt, như PDF; numeric có 33 thiết lập so với 35 của Figure1 nên hai tỷ lệ khác nhau. Cột trường hợp chỉ cần một cấu hình đủ seed mỗi cặp; không phải mọi cấu hình đã đủ."
+        )
+        st.write(
+            "100% trường hợp không xác nhận điểm đã khớp paper. Ba cơ chế dùng cấu hình chọn từ validation cao nhất của từng điều kiện trong CSV tác giả; dữ liệu/split lịch sử chưa được chứng minh tương đương. Reproduce mới chỉ tổng hợp output đã được tính trong coverage, không tự tăng các tỷ lệ."
         )
         st.markdown(
             f"[Mẫu số và nguồn]({E.link('demo/data/progress_targets.json')}) · [Công thức]({E.link('demo/progress_estimates.py')})"
         )
     with st.expander("Khối lượng đã chạy · không phải % paper"):
-        st.dataframe(I.work_volume(), hide_index=True, width="stretch")
+        st.dataframe(I.coverage(), hide_index=True, width="stretch")
         st.caption(
-            "Các ô đủ seed của ba cơ chế dùng một cấu hình công bố/điều kiện. Chưa replay toàn bộ HPO/shuffles."
+            "Cùng bảng độ phủ như PDF: đã đủ / tham chiếu và % trong catalog đã chốt. Đây không phải % toàn paper hay mức khớp kết quả. Các ô đủ seed của ba cơ chế dùng một cấu hình công bố/điều kiện."
         )
     with st.expander("Phân tích lại kết quả tác giả"):
         st.write(

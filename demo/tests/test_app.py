@@ -21,7 +21,7 @@ class AppFlows(unittest.TestCase):
         app.radio(key="rotation_fraction").set_value("Loại 50%").run()
         app.selectbox(key="rotation_dataset").set_value("electricity").run()
         self.assertFalse(app.error)
-        app.selectbox(key="rotation_metric").set_value("Accuracy · Ours").run()
+        app.selectbox(key="rotation_metric").set_value("Accuracy gốc · Ours").run()
         self.assertFalse(app.exception)
         self.assertFalse(app.error)
         app.multiselect(key="rotation_models").set_value([]).run()

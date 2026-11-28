@@ -2,8 +2,9 @@
 
 **Mở trước: [PDF chính](report/bao-cao-tai-hien.pdf).** Bản này tổng hợp paper,
 kết quả tự train V2 + mở rộng, ba cơ chế, phần phân tích kết quả tác giả và các pilot.
-Snapshot dùng dữ liệu đã audit lúc **02:00 ngày 28/11/2026**. Các queue còn chạy
-được giữ nguyên và sẽ bổ sung sau; **chưa full paper**.
+Snapshot dùng dữ liệu đã audit lúc **02:00 ngày 28/11/2026**; **chưa full paper**.
+Các queue đã dừng sau cutoff theo yêu cầu người dùng. Không cộng phần chưa audit
+vào kết quả. PDF giữ nguyên snapshot, không được dựng lại trong lượt đóng gói này.
 
 | Bằng chứng | Đã thực hiện | Ý nghĩa |
 |---|---|---|
@@ -25,7 +26,7 @@ reproduce/
 ├── notebooks/    3 notebook tự train, một cơ chế/figure mỗi notebook, đã có output
 ├── results/      CSV độ phủ, 899 nhóm ghi nhận, bảng điểm và 3 numeric samples
 ├── configs/      Tham số công bố, protocol, source record và hash nguồn frozen
-├── figures/      PNG để đọc và SVG để dùng lại trong báo cáo/slide
+├── figures/      PNG/SVG và presentation/ chứa hình trình bày đã chốt
 ├── scripts/      Check, vẽ, dựng PDF và lệnh train mẫu thủ công
 ├── training/     Code frozen và hướng dẫn môi trường training gốc
 └── tests/        Kiểm tra dữ liệu thật, reject metric/hash bị sửa
@@ -95,4 +96,5 @@ cancel trong lượt tổng hợp.
 [Kho nghiên cứu đầy đủ, riêng tư](https://github.com/NgVuxKhaiTam/CS2229.26.1.CH.02-Project).
 Các phần sinh từ nguồn nào được ghi riêng trong `configs/source_versions.json`.
 
-Demo mới chưa được triển khai trong đợt đóng gói; sẽ thảo luận riêng.
+Demo local mới nhất: [hướng dẫn và lệnh chạy](../demo/README.md).
+Hình dùng cho slide: [presentation/](figures/presentation/README.md).

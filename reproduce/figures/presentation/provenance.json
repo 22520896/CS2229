@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-28",
+  "training_refits": 0,
+  "hpo": {
+    "cohort_datasets": [
+      4,
+      3,
+      5,
+      12
+    ],
+    "y_range": [
+      0.2,
+      1.0
+    ],
+    "y_step": 0.1,
+    "trace_count": 120,
+    "model_labels": 30,
+    "fixed_source_traces_unchanged": true
+  },
+  "mechanisms": {
+    "cells": 632,
+    "fits": 1556,
+    "dataset_counts": [
+      14,
+      14,
+      15
+    ],
+    "full_hpo_replay": false,
+    "normalization": "(accuracy-author_dataset_q10)/(author_dataset_max-author_dataset_q10)"
+  },
+  "source_hash_policy": "CSV/JSON CRLF-to-LF; other files byte-exact",
+  "sources": {
+    "demo/data/reproduce_curves.csv": "050b1444e34152eb018ba0be50f9353d885a68b75931c95b9d13423cad0ac8ef",
+    "demo/data/reproduce_groups.csv.gz": "70cd3fc39f406b274ee1c28c2958914fb935b97588bce2f30627a6c732990e7a",
+    "demo/data/reproduce_audit.json": "39361e777a36fbc1de4477eebd1decf77bb436a38a2d18d76a42c3d9eb8774da",
+    "reproduce/results/mechanism_cells.csv": "9a55b15fbc9bde3aa7e5d1f2d54c3d7e0338e45aa4fb1c85f450631d5a5d8998",
+    "demo/data/author_anchors.csv": "b13b40820e0be5aca7c2052e31cb5207f83f2d92d6589f9bc77e3f09a295d756",
+    "figures/figure_02.csv": "b502854061253ff36137cd6652f41d76ce8a2c61d8d016da84b694558659e504",
+    "figures/figure_04_4b_caption.csv": "9b270dd5d68b7105dc4f1bed73e31f4965f1a1505bc7ed86af06795ff19cf351",
+    "figures/figure_05.csv": "1f58accc93dc4c3313c68ccfa744fdc604f4358559456ca21f7fad47d9eabc90"
+  },
+  "files": {
+    "hpo-benchmark.png": {
+      "bytes": 1424122,
+      "sha256": "b41e6be9827c9e2714b658aa36cda257a5ec1dd234324d9d40ec23421274ee5f"
+    },
+    "mechanisms-paper-vs-ours.png": {
+      "bytes": 125376,
+      "sha256": "47aa9b375f037ece698b052114b171016590f01782fc1f9e9c7d6b22d796408e"
+    }
+  }
+}

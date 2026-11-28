@@ -5,6 +5,7 @@ Tái lập phân tích của Grinsztajn, Oyallon và Varoquaux tại NeurIPS 202
 - [PDF chính: paper và toàn bộ phạm vi thực nghiệm, cập nhật 28/11](reproduce/report/bao-cao-tai-hien.pdf)
 - [Bộ nộp reproduce: kết quả, cấu hình, notebook và kiểm chứng](reproduce/README.md)
 - [Demo local: tương tác, Paper/Ours và tiến độ](demo/README.md) · Cải tiến từ demo gốc, chạy case nhỏ khi bấm nút và đọc output đã kiểm chứng.
+- [Hình trình bày đã chốt](reproduce/figures/presentation/README.md) · Benchmark tự chạy và ba cơ chế so với paper.
 - [Báo cáo phân tích tác giả trước đó](report/bao-cao.pdf)
 - [Slide HTML](slides/index.html) · Clone hoặc tải ZIP, rồi mở file này trong trình duyệt. Dùng ←/→ để chuyển slide, F để bật hoặc thoát toàn màn hình.
 - [Kết quả đối chiếu Python–R](evidence/python_r_parity.json)
@@ -65,5 +66,10 @@ Trên Linux/macOS, kích hoạt bằng `source .venv/bin/activate`. Có thể m�
 - **Điểm tác giả** phục vụ các hình tái lập. [Nguồn và cách kiểm chứng Figure 1–5](evidence/reference_method.md) · [Phạm vi phụ lục](evidence/appendix_sources.md)
 - **V2 + mở rộng** là đối chứng tự train đã kiểm chứng. Có 25.124 lượt thành công ở V2 chính, 208.742 ở phần mở rộng và 24/57 thiết lập đủ đầu vào để so cùng ngân sách giữa các họ mô hình. [Phạm vi và số tổng hợp](evidence/project_snapshot.json)
 - **Quy trình train minh họa** chỉ ra các điểm vào của workflow tác giả. Notebook Figure 2–5 hiển thị cả mẫu cấu hình GBT trích nguyên giá trị từ CSV đã xác minh. Notebook mặc định đọc điểm validation/test đã lưu. [Mẫu cấu hình công bố](evidence/published_config_examples.json)
+
+Demo cập nhật 28/11 đọc thêm pool 90.645 nhóm đủ repeats trong namespace riêng
+`demo/data/reproduce_*`. Cùng cohort 4/3/5/12 dataset, mỗi model dừng tại ngân sách
+thực có; tùy chọn cân bằng dùng prefix chung. Các PDF và bảng chốt trước đó vẫn
+giữ cutoff ghi trong từng tài liệu. Không coi lượt tổng hợp là training mới.
 
 [Paper NeurIPS 2022](https://papers.neurips.cc/paper_files/paper/2022/hash/0378c7692da36807bdec87ab043cdadc-Abstract-Datasets_and_Benchmarks.html) · [Repo tác giả](https://github.com/LeoGrin/tabular-benchmark/tree/9d54cf53d9fd3159e367e70a00005f4fcbf2c79d) · [CSV benchmark](https://ndownloader.figshare.com/files/40081681) · [CSV ablation](https://github.com/LeoGrin/tabular-benchmark/blob/f3fe60384ba7852e3c0b755c20cce478857d9878/analyses/results/random_search_xps.csv)

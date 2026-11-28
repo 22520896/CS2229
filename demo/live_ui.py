@@ -1,4 +1,4 @@
-"""Five original demo modules, evaluated only on an explicit run action."""
+"""Benchmark and mechanism demos, evaluated only on an explicit run action."""
 
 import json
 
@@ -7,10 +7,11 @@ import streamlit as st
 
 from demo import live as L
 from demo.evidence import COLORS
+from demo.model_groups import line_metadata, line_name
+from demo.live_experiments import REMOVAL_POLICY
 
 MODULES = [
     "Benchmark",
-    "Decision boundary",
     "Target smoothing",
     "Noise / removal",
     "Rotation",
@@ -93,7 +94,10 @@ def configuration():
 
 
 def perform(kind, signature, data, models, seeds, settings):
-    identity = json.dumps([signature, models, seeds, settings], sort_keys=True)
+    identity_fields = [signature, models, seeds, settings]
+    if kind == "remove":
+        identity_fields.append(REMOVAL_POLICY)
+    identity = json.dumps(identity_fields, sort_keys=True)
     key = "_live_result_" + kind
     if st.button(
         "Chạy demo",
@@ -108,8 +112,7 @@ def perform(kind, signature, data, models, seeds, settings):
         counter = st.empty()
         try:
             with st.spinner("Đang chạy trên CPU local…"):
-                runner = L.run if kind == "boundary" else L.compare
-                result = runner(
+                result = L.compare(
                     kind,
                     data,
                     models,
@@ -148,13 +151,13 @@ def results(frame, kind, by, x_title, signature, settings, fits):
     )
     for identity, group in groups:
         model, variant = identity if variants else (identity[0], "")
-        title = model + (" · " + variant if variant else "")
         figure.add_trace(
             go.Scatter(
                 x=group[by],
                 y=group.mean_acc,
                 mode="lines+markers",
-                name=title,
+                name=line_name(model, variant),
+                meta=line_metadata(model),
                 line=dict(
                     color=COLORS.get(model.split(" · ")[0], "#777777"),
                     dash=styles[variant_names.index(variant) % len(styles)],
@@ -206,67 +209,13 @@ def results(frame, kind, by, x_title, signature, settings, fits):
         st.dataframe(fits, hide_index=True, width="stretch")
 
 
-def boundary(signature, data, seed):
-    names = data.feature_names
-    for key, fallback in [("live_f1", 0), ("live_f2", 1)]:
-        if key in st.session_state and st.session_state[key] >= len(names):
-            st.session_state[key] = fallback
-    if st.button("Chọn 2 feature quan trọng nhất", key="live_top_features"):
-        with st.spinner("Đang tính RF importance…"):
-            order = L.importance(data, seed)
-        st.session_state["live_f1"] = int(order[-1])
-        st.session_state["live_f2"] = int(order[-2])
-    a, b = st.columns(2)
-    f1 = a.selectbox(
-        "Feature trục X",
-        range(len(names)),
-        format_func=lambda i: names[i],
-        key="live_f1",
-    )
-    f2 = b.selectbox(
-        "Feature trục Y",
-        range(len(names)),
-        index=1,
-        format_func=lambda i: names[i],
-        key="live_f2",
-    )
-    a, b = st.columns(2)
-    xlim = a.slider("Vùng nhìn X", -4.0, 4.0, (-2.5, 2.5), 0.1, key="live_xlim")
-    ylim = b.slider("Vùng nhìn Y", -4.0, 4.0, (-2.5, 2.5), 0.1, key="live_ylim")
-    if f1 == f2:
-        st.info("Chọn hai feature khác nhau.")
-        return
-    if xlim[0] == xlim[1] or ylim[0] == ylim[1]:
-        st.info("Vùng nhìn phải có độ rộng lớn hơn 0.")
-        return
-    settings = {"features": [f1, f2]}
-    result = perform(
-        "boundary", signature, data, ["RandomForest", "MLP"], [seed], settings
-    )
-    if result:
-        st.plotly_chart(
-            L.boundary_plot(data, result["output"], (f1, f2), xlim, ylim),
-            width="stretch",
-        )
-        st.caption(
-            "Minh họa 2D · RF và MLP của demo gốc · Không phải tái hiện Figure 19."
-        )
-        with st.expander("Số liệu"):
-            st.dataframe(result["fits"], hide_index=True, width="stretch")
-            st.download_button(
-                "CSV kết quả",
-                result["fits"].to_csv(index=False).encode("utf-8-sig"),
-                "decision-boundary-local.csv",
-                "text/csv",
-                key="live_boundary_csv",
-            )
-
-
 def render():
     st.header("Demo tương tác")
     st.caption(
         "Demo gốc · Chạy dữ liệu thật trên CPU · Kết quả minh họa không cộng vào tiến độ paper"
     )
+    if st.session_state.get("live_module") not in MODULES:
+        st.session_state["live_module"] = MODULES[0]
     choice = st.radio(
         "Chức năng",
         MODULES,
@@ -284,9 +233,6 @@ def render():
         st.info("Chọn tham số ở sidebar rồi bấm Chuẩn bị dữ liệu.")
         return
     signature, data, models, seed = selected
-    if choice == "Decision boundary":
-        boundary(signature, data, seed)
-        return
     repeats = st.slider("Số seed", 1, 5, 1, key="live_repeats_" + choice)
     seeds = list(range(seed, seed + repeats))
     if not models:
@@ -361,21 +307,21 @@ def render():
                 default=["kept", "removed"],
                 format_func=lambda part: "Feature giữ lại"
                 if part == "kept"
-                else "Feature đã bỏ · GBT",
+                else "Feature đã bỏ",
                 key="live_removal_parts",
             )
             if not parts:
                 st.info("Chọn ít nhất một nhánh train.")
                 return
             settings["train_parts"] = parts
-            st.caption("Nhánh feature bị loại dùng GBT như demo gốc.")
+            st.caption("Hai nhánh dùng các model đã chọn ở sidebar.")
         result = perform(kind, signature, data, models, seeds, settings)
         if result:
             frame = result["output"].copy()
             if "trained_on" in frame:
                 mask = frame.trained_on.eq("removed")
                 frame["variant"] = "Feature giữ lại"
-                frame.loc[mask, "variant"] = "Feature đã bỏ · GBT"
+                frame.loc[mask, "variant"] = "Feature đã bỏ"
             frame["fraction"] *= 100
             results(
                 frame,

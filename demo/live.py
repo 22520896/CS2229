@@ -16,6 +16,7 @@ from sklearn.ensemble import RandomForestClassifier
 from threadpoolctl import threadpool_limits
 
 from demo.upstream.core import data as D, experiments as X, models as M, transforms as T
+from demo.live_experiments import selected_removal
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache/demo-live"
@@ -183,11 +184,15 @@ def run(kind, data, models, seeds, *, settings=None, on_fit=None):
             output = X.run_add_features(data, settings["levels"], models, seeds)
         elif kind == "remove":
             parts = settings.get("train_parts")
-            selected_models = models if parts is None or "kept" in parts else []
-            on_removed = settings["on_removed"] if parts is None else "removed" in parts
-            output = X.run_remove_features(
-                data, settings["levels"], selected_models, seeds, on_removed
-            )
+            if parts is None:
+                # Preserve the old adapter entry point and original GBT-only control.
+                output = X.run_remove_features(
+                    data, settings["levels"], models, seeds, settings["on_removed"]
+                )
+            else:
+                output = selected_removal(
+                    data, settings["levels"], models, seeds, parts, X.fit_score
+                )
         else:
             output = X.run_rotation(data, settings["remove_half"], models, seeds)
     return {

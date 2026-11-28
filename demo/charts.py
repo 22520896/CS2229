@@ -3,6 +3,7 @@
 import plotly.graph_objects as go
 
 from demo.evidence import COLORS
+from demo.model_groups import line_metadata, line_name
 
 
 def theme(fig, y_title):
@@ -27,7 +28,8 @@ def mechanism_chart(frame, mechanism, normalized):
                 x=block.x,
                 y=block.score,
                 mode="lines+markers",
-                name=f"{model} · {source}",
+                name=line_name(model, source),
+                meta=line_metadata(model),
                 line=dict(
                     color=COLORS.get(model, "#777777"),
                     dash="solid" if source == "Paper" else "dash",
@@ -56,7 +58,22 @@ def mechanism_chart(frame, mechanism, normalized):
     return fig
 
 
-def benchmark_chart(frame, show_range=True, log_x=False):
+def benchmark_panel_title(name, frame, include_group=True):
+    """Use the paper's feature/task labels with the displayed cohort's size."""
+    group, task = name.split(" · ")
+    heading = {
+        "Numeric": "Only numerical features",
+        "Categorical": "Both numerical and categorical features",
+    }[group]
+    detail = (
+        f"<b>{task.capitalize()}</b> ({int(frame.datasets.iloc[0])} datasets)"
+        if not frame.empty
+        else f"<b>{task.capitalize()}</b><br><sup>Không có model đã chọn</sup>"
+    )
+    return f"<b>{heading}</b><br>{detail}" if include_group else detail
+
+
+def benchmark_chart(frame, show_range=True, log_x=False, title=None):
     fig = go.Figure()
     for model, block in frame.groupby("model", sort=False):
         block = block.sort_values("rank")
@@ -72,7 +89,9 @@ def benchmark_chart(frame, show_range=True, log_x=False):
                     x=[block["rank"].min(), block["rank"].max()],
                     y=[defaults["mean"].iloc[0]] * 2,
                     mode="lines",
-                    name=model + " · default",
+                    name=line_name(model, "default"),
+                    meta=line_metadata(model),
+                    legendgroup=model,
                     showlegend=False,
                     line=dict(color=color, dash="dot", width=1.2),
                 )
@@ -85,6 +104,7 @@ def benchmark_chart(frame, show_range=True, log_x=False):
                     mode="lines",
                     line=dict(width=0),
                     showlegend=False,
+                    legendgroup=model,
                     hoverinfo="skip",
                 )
             )
@@ -97,6 +117,7 @@ def benchmark_chart(frame, show_range=True, log_x=False):
                     fill="tonexty",
                     fillcolor=_rgba(color, 0.10),
                     showlegend=False,
+                    legendgroup=model,
                     hoverinfo="skip",
                 )
             )
@@ -105,7 +126,9 @@ def benchmark_chart(frame, show_range=True, log_x=False):
                 x=block["rank"],
                 y=block["mean"],
                 mode="lines",
-                name=model,
+                name=line_name(model),
+                meta=line_metadata(model),
+                legendgroup=model,
                 line=dict(color=color, width=2.5),
                 hovertemplate="n=%{x}<br>%{y:.4f}<extra>%{fullData.name}</extra>",
             )
@@ -115,7 +138,89 @@ def benchmark_chart(frame, show_range=True, log_x=False):
         + (" · chấm = default" if log_x else " (0 = default)"),
         type="log" if log_x else "linear",
     )
-    return theme(fig, "Normalized test score")
+    if log_x:
+        positive = frame.loc[frame["rank"].gt(0), "rank"]
+        if not positive.empty:
+            first, last = int(positive.min()), int(positive.max())
+            ticks = sorted(
+                {
+                    first,
+                    last,
+                    *[
+                        n
+                        for n in [1, 2, 5, 10, 20, 50, 100, 200, 400]
+                        if first <= n <= last
+                    ],
+                }
+            )
+            fig.update_xaxes(
+                tickmode="array", tickvals=ticks, ticktext=[str(n) for n in ticks]
+            )
+    theme(fig, "Normalized test score")
+    if title is not None:
+        fig.update_layout(
+            title=dict(text=title, x=0.5, xanchor="center", font=dict(color="#111111")),
+            margin=dict(t=80),
+        )
+    return fig
+
+
+def benchmark_grid(frames):
+    """Copy the saved curves into a 2×2 layout; never extend a shorter budget."""
+    from plotly.subplots import make_subplots
+
+    if len(frames) != 4:
+        raise ValueError("Lưới Benchmark cần đúng bốn nhóm dữ liệu")
+    titles = [
+        benchmark_panel_title(name, frame, include_group=False)
+        for name, frame in frames.items()
+    ]
+    grid = make_subplots(
+        rows=2,
+        cols=2,
+        subplot_titles=titles,
+        horizontal_spacing=0.10,
+        vertical_spacing=0.29,
+    )
+    grid.update_annotations(font=dict(size=14, color="#111111"))
+    for index in [0, 2]:
+        name, frame = list(frames.items())[index]
+        heading = benchmark_panel_title(name, frame).split("<br>", 1)[0]
+        grid.add_annotation(
+            text=heading,
+            x=0,
+            y=grid.layout.annotations[index].y + 0.10,
+            xref="paper",
+            yref="paper",
+            xanchor="left",
+            yanchor="bottom",
+            showarrow=False,
+            font=dict(size=15, color="#111111"),
+        )
+    seen = set()
+    for index, frame in enumerate(frames.values()):
+        row, column = index // 2 + 1, index % 2 + 1
+        if frame.empty:
+            continue
+        panel = benchmark_chart(frame, log_x=True)
+        for trace in panel.data:
+            if trace.showlegend is not False:
+                trace.showlegend = trace.name not in seen
+                seen.add(trace.name)
+            grid.add_trace(trace, row=row, col=column)
+        axis = panel.layout.xaxis.to_plotly_json()
+        axis["title"] = "Number of random search iterations"
+        grid.update_xaxes(**axis, row=row, col=column)
+        grid.update_yaxes(title_text="Normalized test score", row=row, col=column)
+    grid.update_layout(
+        template="plotly_white",
+        height=740,
+        hovermode="x unified",
+        font=dict(family="Arial, sans-serif", size=12),
+        margin=dict(t=90, b=80, l=55, r=15),
+        legend=dict(orientation="h", y=-0.18, groupclick="togglegroup"),
+    )
+    return grid
 
 
 def confusion_chart(matrix):

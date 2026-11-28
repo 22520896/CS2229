@@ -153,7 +153,9 @@ class EvidenceParity(unittest.TestCase):
             set(inventory.loc[inventory.ID.str.startswith("Table "), "ID"]),
             {f"Table {i}" for i in range(1, 9)},
         )
-        self.assertEqual(sum(inventory["Phân tích tác giả"].eq("Đã tính lại")), 27)
+        self.assertEqual(
+            sum(inventory["Phân tích tác giả"].eq("Đã chạy lại phân tích từ CSV")), 27
+        )
         self.assertIn("Chưa", inventory.set_index("ID").loc["Figure 19", "Tự chạy"])
         coverage = I.coverage()
         self.assertEqual(len(coverage), 14)
