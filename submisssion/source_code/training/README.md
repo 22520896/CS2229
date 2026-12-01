@@ -1,10 +1,15 @@
-# Training · kết quả Ours
+# Huấn luyện
 
-`source/` giữ nguyên code V2, worker mở rộng và model/split/train/evaluate tác giả:
-31 file training, 231 file upstream. `run.py` và `benchmark.py` thêm CLI, đường dẫn
-và cache. 9 notebook ở `../notebooks/` chỉ phân tích kết quả đã lưu.
+| Đường dẫn | Chức năng |
+|---|---|
+| `run.py` | Chạy cấu hình công bố cho Noise, Rotation, Target smoothing |
+| `benchmark.py` | Chạy một cấu hình Numeric HPO V2 |
+| `source/src/tabular_workbench/` | Xử lý dữ liệu, HPO, training và đánh giá |
+| `source/notebooks/tabular/` | Worker V2, categorical, SAINT và train 50K |
+| `source/tools/benchmarks/` | Worker cho các thực nghiệm dùng cấu hình công bố |
+| `source/upstream/src/` | Model và thuật toán của tác giả |
 
-Chạy từ **`source_code/`**, dùng môi trường training Python 3.8 riêng:
+Chạy từ **`source_code/`**, dùng môi trường training Python 3.8:
 
 ```powershell
 uv sync --project training/source --frozen
@@ -12,11 +17,7 @@ $trainPython = Join-Path $PWD 'training/source/.venv/Scripts/python.exe'
 & $trainPython training/run.py check
 ```
 
-Linux dùng `training/source/.venv/bin/python`. `check` đối chiếu source và 899 cấu
-hình. `list`/`plan` không train; `prepare` chỉ tải đúng public dataset/version/checksum.
-Chỉ `run` mới gọi fit.
-
-**Noise / Rotation / Smoothing:** chọn cell từ `list`, thay `CELL_ID` bên dưới:
+**Noise / Rotation / Smoothing:** chọn một `cell_id` từ `list`, thay `CELL_ID`:
 
 ```powershell
 & $trainPython training/run.py list --mechanism noise_features --task 361060 --model rf
@@ -25,10 +26,7 @@ Chỉ `run` mới gọi fit.
 & $trainPython training/run.py run --plan .runtime/noise-plan.json --output .runtime/noise-new
 ```
 
-Plan giữ nguyên tham số và required seeds. Hỗ trợ RF/GBT/ResNet/FT-Transformer;
-neural cần CUDA theo cấu hình, không tự hạ batch hay đổi model.
-
-**Numeric HPO V2:** candidate 0 là default, 1–400 dùng registry/sampler đã chạy:
+**Numeric HPO V2:** candidate 0 là default, 1–400 lấy từ registry/sampler đã dùng:
 
 ```powershell
 & $trainPython training/benchmark.py prepare --task 361060
@@ -36,13 +34,11 @@ neural cần CUDA theo cấu hình, không tự hạ batch hay đổi model.
 & $trainPython training/benchmark.py run --plan .runtime/hpo-plan.json --output .runtime/hpo-new
 ```
 
-Auto seeds lấy từ nhánh gốc `n_iter=auto`. Source categorical/SAINT/50K nằm ở
-`source/notebooks/tabular/paper_extensions*.py`; CLI trên chỉ chạy Numeric V2.
-Model gốc ở `source/upstream/src/`; worker cấu hình công bố ở
-`source/tools/benchmarks/published_pilot_worker.py`.
+`check`, `list`, `plan` không train; `prepare` chỉ tải dữ liệu; `run` mới huấn luyện.
+Neural cần CUDA theo cấu hình. Mỗi fit giữ trần 1.800 giây, không tự retry;
+output/cache mới vào `.runtime/`, không ghi đè `results/ours/`. Checkpoint theo fit
+đã hoàn tất, không resume optimizer.
 
-Mỗi fit giữ trần 1.800 giây, không tự retry. Output/cache mới vào `.runtime/`,
-không ghi đè `results/ours/`; checkpoint theo fit hoàn tất, không resume optimizer.
-Replay toàn bộ CSV lịch sử còn cần output từng seed của kho nghiên cứu; bộ này
-không kèm raw input, weights hay toàn bộ logs. Xem [protocol](../configs/protocol.json)
-về HPO/cohort, sampler NumPy, train-score V2 và giới hạn input lịch sử.
+Code trong `source/` và README upstream giữ nguyên. CLI không tự replay toàn bộ
+queue lịch sử; categorical/SAINT/50K có worker đi kèm. Giới hạn phương pháp ở
+[protocol](../configs/protocol.json). Linux dùng `training/source/.venv/bin/python`.

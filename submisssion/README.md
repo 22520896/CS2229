@@ -1,15 +1,27 @@
 # Bài nộp CS2229
 
 **Why do tree-based models still outperform deep learning on typical tabular data?**
-NeurIPS 2022 · Grinsztajn, Oyallon, Varoquaux.
+Grinsztajn, Oyallon, Varoquaux · NeurIPS 2022.
 
-| Thư mục | Nội dung |
-|---|---|
-| [slides/](slides/presentation.pdf) | Slide PDF người dùng cung cấp |
-| [source_code/](source_code/README.md) | 9 notebook có output, CSV gọn, cấu hình và source training |
-| [demo/](demo/README.md) | Web local mới nhất, giữ ba trang và các chức năng tương tác |
+```text
+submisssion/
+├── slides/
+│   └── presentation.pdf       # Slides trình bày
+├── source_code/
+│   ├── notebooks/             # 9 notebook phân tích, có output
+│   ├── training/              # Code huấn luyện và lệnh chạy
+│   ├── configs/               # Cấu hình và thông tin nguồn
+│   ├── results/
+│   │   ├── paper/             # Dữ liệu kết quả tác giả công bố
+│   │   └── ours/              # Kết quả tự huấn luyện
+│   └── figures/               # Biểu đồ xuất từ notebook
+└── demo/
+    ├── demo/                  # Mã nguồn web
+    └── run.ps1                # Khởi động web local
+```
 
-Paper là phân tích lại CSV tác giả; Ours là kết quả tự train V2 + mở rộng. Bộ này
-không tự nhận full paper. Run All chỉ phân tích/vẽ; training là lệnh riêng.
-Hướng dẫn cài và chạy nằm trong từng thư mục. README/source của upstream được
-giữ nguyên để bảo toàn nguồn và thông tin bản quyền.
+[Slides](slides/presentation.pdf) · [Notebook và dữ liệu](source_code/README.md) ·
+[Huấn luyện](source_code/training/README.md) · [Chạy demo](demo/README.md).
+
+**Paper**: phân tích lại kết quả tác giả công bố. **Ours**: kết quả tự huấn luyện
+V2 và các thực nghiệm mở rộng. Phạm vi chưa bao phủ toàn bộ thực nghiệm của paper.
