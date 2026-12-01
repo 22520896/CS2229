@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "pdf_defaults_sha256": "bac2d780284f6462942008f09dd80f79c2fa16cb91ed588b3741b68764357594",
+  "reanalyzed_tuned": true,
+  "tuned_r_reference_sha256": "26f5c3fb6149562cc29fda909da9d471c58520a69edc6fb4420afad9355e9d69",
+  "tuned_reference_tolerance": 1e-12,
+  "tuned_figures": [
+    {
+      "figure": 39,
+      "rows": 4164,
+      "max_r_error": 1.1102230246251565e-16,
+      "default_lines_checked": 12,
+      "max_pdf_default_error": 4.764966374803947e-06
+    },
+    {
+      "figure": 40,
+      "rows": 6618,
+      "max_r_error": 1.1102230246251565e-16,
+      "default_lines_checked": 12,
+      "max_pdf_default_error": 8.043263702073311e-06
+    }
+  ]
+}

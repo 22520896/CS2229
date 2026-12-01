@@ -1,0 +1,17 @@
+model,x,score,source
+FT Transformer,0,0.8117225670304709,Ours
+FT Transformer,1,0.748385902010629,Ours
+GradientBoostingTree,0,0.9891600976893713,Ours
+GradientBoostingTree,1,0.7290216040417901,Ours
+RandomForest,0,0.9364942709326033,Ours
+RandomForest,1,0.7094583725713296,Ours
+Resnet,0,0.7696123159080754,Ours
+Resnet,1,0.7700471986609683,Ours
+FT Transformer,0,0.8057380357187317,Paper
+FT Transformer,1,0.7389137257085341,Paper
+GradientBoostingTree,0,0.9409609283760128,Paper
+GradientBoostingTree,1,0.6649061992273063,Paper
+RandomForest,0,0.8854569744524623,Paper
+RandomForest,1,0.6403954572929642,Paper
+Resnet,0,0.7520426694280512,Paper
+Resnet,1,0.7569159253284613,Paper

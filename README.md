@@ -2,6 +2,7 @@
 
 Tái lập phân tích của Grinsztajn, Oyallon và Varoquaux tại NeurIPS 2022. **27/40 hình** được tính lại từ kết quả từng lượt tác giả công bố. Phần tự train V2 có phạm vi riêng, với số lượt và độ bao phủ được báo cáo riêng.
 
+- [Bài nộp submisssion: slides, source code và demo](submisssion/README.md)
 - [PDF chính: paper và toàn bộ phạm vi thực nghiệm, cập nhật 28/11](reproduce/report/bao-cao-tai-hien.pdf)
 - [Bộ nộp reproduce: kết quả, cấu hình, notebook và kiểm chứng](reproduce/README.md)
 - [Demo local: tương tác, Paper/Ours và tiến độ](demo/README.md) · Cải tiến từ demo gốc, chạy case nhỏ khi bấm nút và đọc output đã kiểm chứng.
