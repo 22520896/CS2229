@@ -6,7 +6,7 @@ Grinsztajn, Oyallon, Varoquaux · NeurIPS 2022.
 ```text
 submisssion/
 ├── slides/
-│   └── presentation.pdf       # Slides trình bày
+│   └── presentation.pdf
 ├── source_code/
 │   ├── notebooks/             # 9 notebook phân tích, có output
 │   ├── training/              # Code huấn luyện và lệnh chạy
@@ -23,5 +23,5 @@ submisssion/
 [Slides](slides/presentation.pdf) · [Notebook và dữ liệu](source_code/README.md) ·
 [Huấn luyện](source_code/training/README.md) · [Chạy demo](demo/README.md).
 
-**Paper**: phân tích lại kết quả tác giả công bố. **Ours**: kết quả tự huấn luyện
-V2 và các thực nghiệm mở rộng. Phạm vi chưa bao phủ toàn bộ thực nghiệm của paper.
+**Paper**: kết quả tác giả công bố. **Ours**: kết quả tự huấn luyện V2 và mở rộng.
+Phạm vi chưa bao phủ toàn bộ thực nghiệm của paper.

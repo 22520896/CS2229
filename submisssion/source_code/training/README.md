@@ -1,23 +1,16 @@
 # Huấn luyện
 
-| Đường dẫn | Chức năng |
-|---|---|
-| `run.py` | Chạy cấu hình công bố cho Noise, Rotation, Target smoothing |
-| `benchmark.py` | Chạy một cấu hình Numeric HPO V2 |
-| `source/src/tabular_workbench/` | Xử lý dữ liệu, HPO, training và đánh giá |
-| `source/notebooks/tabular/` | Worker V2, categorical, SAINT và train 50K |
-| `source/tools/benchmarks/` | Worker cho các thực nghiệm dùng cấu hình công bố |
-| `source/upstream/src/` | Model và thuật toán của tác giả |
+`run.py` chạy Noise/Rotation/Target smoothing; `benchmark.py` chạy Numeric HPO V2.
+Code training ở `source/`, model tác giả ở `source/upstream/src/`.
 
 Chạy từ **`source_code/`**, dùng môi trường training Python 3.8:
 
 ```powershell
 uv sync --project training/source --frozen
 $trainPython = Join-Path $PWD 'training/source/.venv/Scripts/python.exe'
-& $trainPython training/run.py check
 ```
 
-**Noise / Rotation / Smoothing:** chọn một `cell_id` từ `list`, thay `CELL_ID`:
+**Noise / Rotation / Smoothing:** thay `CELL_ID` bằng mã từ `list`:
 
 ```powershell
 & $trainPython training/run.py list --mechanism noise_features --task 361060 --model rf
@@ -34,11 +27,7 @@ $trainPython = Join-Path $PWD 'training/source/.venv/Scripts/python.exe'
 & $trainPython training/benchmark.py run --plan .runtime/hpo-plan.json --output .runtime/hpo-new
 ```
 
-`check`, `list`, `plan` không train; `prepare` chỉ tải dữ liệu; `run` mới huấn luyện.
-Neural cần CUDA theo cấu hình. Mỗi fit giữ trần 1.800 giây, không tự retry;
-output/cache mới vào `.runtime/`, không ghi đè `results/ours/`. Checkpoint theo fit
-đã hoàn tất, không resume optimizer.
-
-Code trong `source/` và README upstream giữ nguyên. CLI không tự replay toàn bộ
-queue lịch sử; categorical/SAINT/50K có worker đi kèm. Giới hạn phương pháp ở
-[protocol](../configs/protocol.json). Linux dùng `training/source/.venv/bin/python`.
+Chỉ `run` huấn luyện. Neural cần CUDA theo cấu hình. Kết quả mới vào `.runtime/`,
+không thay `results/ours/`. Mỗi fit tối đa 1.800 giây; checkpoint theo fit hoàn tất,
+không resume optimizer. Worker categorical/SAINT/50K ở `source/notebooks/tabular/`.
+Các lệnh trên không replay toàn bộ lịch sử. Xem [protocol](../configs/protocol.json).
