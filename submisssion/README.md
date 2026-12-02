@@ -1,27 +1,16 @@
-# Bài nộp CS2229
+# CS2229 · Bài nộp
 
 **Why do tree-based models still outperform deep learning on typical tabular data?**
 Grinsztajn, Oyallon, Varoquaux · NeurIPS 2022.
 
 ```text
 submisssion/
-├── slides/
-│   └── presentation.pdf
-├── source_code/
-│   ├── notebooks/             # 9 notebook phân tích, có output
-│   ├── training/              # Code huấn luyện và lệnh chạy
-│   ├── configs/               # Cấu hình và thông tin nguồn
-│   ├── results/
-│   │   ├── paper/             # Dữ liệu kết quả tác giả công bố
-│   │   └── ours/              # Kết quả tự huấn luyện
-│   └── figures/               # Biểu đồ xuất từ notebook
-└── demo/
-    ├── demo/                  # Mã nguồn web
-    └── run.ps1                # Khởi động web local
+├── slides/        Slides PDF
+├── source_code/   Notebook, dữ liệu và code huấn luyện
+└── demo/          Web local
 ```
 
-[Slides](slides/presentation.pdf) · [Notebook và dữ liệu](source_code/README.md) ·
-[Huấn luyện](source_code/training/README.md) · [Chạy demo](demo/README.md).
+[Slides](slides/presentation.pdf) · [Source code](source_code/README.md) · [Demo](demo/README.md)
 
-**Paper**: kết quả tác giả công bố. **Ours**: kết quả tự huấn luyện V2 và mở rộng.
-Phạm vi chưa bao phủ toàn bộ thực nghiệm của paper.
+**Paper**: kết quả tác giả công bố. **Ours**: kết quả tự huấn luyện V2 và mở rộng;
+chưa bao phủ toàn bộ paper. [Phạm vi thực nghiệm](source_code/configs/protocol.json).
