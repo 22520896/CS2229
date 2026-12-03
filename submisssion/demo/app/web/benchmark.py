@@ -8,8 +8,8 @@ import pandas as pd
 import psutil
 
 from web import data as storage
-storage.ensure_reference()
-from upstream.core.benchmark import read_results
+storage.verify_core()
+from core.benchmark import read_results
 from web import analysis as A
 
 

@@ -14,8 +14,8 @@ from sklearn.ensemble import RandomForestClassifier
 from threadpoolctl import threadpool_limits
 
 from web import data as storage
-storage.ensure_reference()
-from upstream.core import data as D, experiments as X, models as M, transforms as T
+storage.verify_core()
+from core import data as D, experiments as X, models as M, transforms as T
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +45,7 @@ def dataset_label(name):
 
 
 def verify_upstream():
-    return storage.ensure_reference()
+    return storage.verify_core()
 
 
 def ensure_resources():

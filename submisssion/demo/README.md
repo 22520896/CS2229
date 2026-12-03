@@ -15,7 +15,7 @@ app/
 ├── app.py    Khởi chạy web
 ├── web/      Benchmark, kết quả, thí nghiệm tương tác và tiến độ
 ├── data/     Kết quả Paper/Ours, cấu hình và bảng tham chiếu
-└── vendor/   Source demo gốc
+└── core/     Lõi model và phép biến đổi gốc
 ```
 
 - **Demo tương tác:** Benchmark, smoothing, noise/removal, rotation.

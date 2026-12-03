@@ -3,7 +3,6 @@ from hashlib import sha256
 from io import BytesIO
 import json
 from pathlib import Path
-import sys
 import zipfile
 
 import pandas as pd
@@ -11,7 +10,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 SOURCE_INDEX_SHA256 = '6325065064e7cbc3c1d94d213404fc3da34a82377d272dae9fc734e8062c332d'
-VENDOR_SHA256 = 'dc8ab6116a2190459a627bb3192002b80e77c2a1e9ea167f5184f9b3c31d3d59'
+CORE_SOURCE_SHA256 = '1751d2bebfd6211bc8dceecf0222fb5cdead4a2db921e4335cf2b2e3135054f1'
 
 def resource_index():
     content = (DATA / "sources.json").read_bytes()
@@ -57,37 +56,15 @@ def verify_sources(names=None):
         read_resource(name)
     return json_resource("reference/input_checksums.json")
 
-def ensure_reference():
-    """Restore original demo code from the shipped archive; preserve local edits."""
-    path = ROOT / "vendor/tabular_trees.zip"
-    content = path.read_bytes()
-    if sha256(content).hexdigest() != VENDOR_SHA256:
-        raise ValueError("Source demo gốc bị thay đổi")
-    cache = ROOT / ".cache/reference"
-    with zipfile.ZipFile(BytesIO(content)) as archive:
-        names = archive.namelist()
-        if len(names) != len(set(names)) or sum(e.file_size for e in archive.infolist()) > 1024**2:
-            raise ValueError("Source demo gốc không hợp lệ")
-        source = json.loads(archive.read("upstream/source.json"))
-        pins = {"upstream/" + e["path"]: e["sha256"] for e in source["files"] if e["path"] != ".gitignore"}
-        if set(names) != set(pins) | {"upstream/source.json", "upstream/__init__.py"}:
-            raise ValueError("Source demo gốc thiếu file")
-        verified = []
-        for name in names:
-            target = (cache / name).resolve()
-            target.relative_to(cache.resolve())
-            data = archive.read(name)
-            if name in pins and sha256(data).hexdigest() != pins[name]:
-                raise ValueError("Source demo gốc không khớp: " + name)
-            if target.exists() and target.read_bytes() != data:
-                raise ValueError("Giữ nguyên source đã chỉnh sửa: " + name)
-            verified.append((target, data))
-        for target, data in verified:
-            if not target.exists():
-                target.parent.mkdir(parents=True, exist_ok=True)
-                with target.open("xb") as output:
-                    output.write(data)
-    sys.dont_write_bytecode = True
-    if str(cache) not in sys.path:
-        sys.path.insert(0, str(cache))
+def verify_core():
+    """Check the directly imported original demo core without extracting files."""
+    folder = ROOT / "core"
+    content = (folder / "source.json").read_bytes()
+    if sha256(content).hexdigest() != CORE_SOURCE_SHA256:
+        raise ValueError("Thông tin source demo gốc không khớp")
+    source = json.loads(content)
+    for entry in source["files"]:
+        path = folder / entry["path"]
+        if sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+            raise ValueError("Source demo gốc bị thay đổi: " + entry["path"])
     return source
