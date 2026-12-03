@@ -1,8 +1,0 @@
-{
-  "hash_policy": "csv/json CRLF-to-LF; other files byte-exact",
-  "files": {
-    "reproduce_curves.csv": "050b1444e34152eb018ba0be50f9353d885a68b75931c95b9d13423cad0ac8ef",
-    "reproduce_groups.csv.gz": "70cd3fc39f406b274ee1c28c2958914fb935b97588bce2f30627a6c732990e7a",
-    "reproduce_audit.json": "39361e777a36fbc1de4477eebd1decf77bb436a38a2d18d76a42c3d9eb8774da"
-  }
-}
