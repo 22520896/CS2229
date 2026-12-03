@@ -34,10 +34,7 @@ def range_download(url, identity, target, marker, getter=None, chunk_size=4 * 10
         valid = pin is not None and pin["identity"] == identity and pin["bytes"] == len(previous)
         valid = valid and pin["sha256"] == hashlib.sha256(previous).hexdigest()
         if not valid and pending.exists():
-            # A sharing violation can occur after append+hashed journal write
-            # but before the journal rename. Recover ONLY that fully verified
-            # commit, including its prior committed prefix. Never truncate or
-            # accept an unjournaled/tampered suffix.
+            # Recover only a hashed journal matching both the saved prefix and appended bytes.
             candidate = json.loads(pending.read_text(encoding="utf-8"))
             assert candidate["identity"] == identity and candidate["bytes"] == len(previous)
             assert candidate["sha256"] == hashlib.sha256(previous).hexdigest(), (

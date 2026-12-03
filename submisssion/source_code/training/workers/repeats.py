@@ -1,8 +1,4 @@
-"""Explicit repeat adapter around the existing, unchanged pilot fit function.
-
-Only the seven seed call sites and the recorded seed are parameterized. Model,
-data transformations, training and evaluation statements are not replaced.
-"""
+"""Parameterize seed call sites while retaining the original fit body."""
 import ast
 import inspect
 import json

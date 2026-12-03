@@ -18,8 +18,7 @@ CATALOG: Dict[str, Dict[str, Any]] = {
     "361072": {"suite": 336, "task": "regression"},
 }
 
-# Only this pinned public task needs a larger download-side row guard. This is
-# NOT the training sample limit and never applies to uploaded CSVs.
+# Download row guard for this public task; training caps are unchanged.
 PUBLIC_LARGE_TASK: Dict[str, Any] = {
     "task": "361281",
     "dataset_id": 45034,
@@ -72,9 +71,7 @@ def fetch(identifier):
     openml.config.set_cache_directory(str(ROOT / "data/openml-cache"))
     meta = CATALOG[identifier]
     assert int(identifier) in (openml.study.get_suite(meta["suite"]).tasks or [])
-    # We use the original repo's local RandomState split, not OpenML's folds.
-    # Old OpenML eagerly downloads/parses its ARFF splits with download_data=True;
-    # task361281 has a malformed/missing split, unrelated to the feature table.
+    # Split locally; avoid the broken OpenML fold download for task 361281.
     task = openml.tasks.get_task(int(identifier), download_data=False)
     data = task.get_dataset()
     x, y, categories, names = data.get_data(

@@ -24,15 +24,5 @@ $trainPython = Join-Path $PWD 'training/.venv/Scripts/python.exe'
 & $trainPython training/benchmark.py run --plan .runtime/hpo-plan.json --output .runtime/hpo-new
 ```
 
-```text
-training/
-├── mechanisms.py   Noise, Rotation, Smoothing
-├── benchmark.py    Benchmark HPO
-├── pipeline/       Dữ liệu, cấu hình, huấn luyện và checkpoint
-├── workers/        Worker numeric, categorical, SAINT và train 50K
-├── support/        Tải đầu vào và định danh thực nghiệm
-└── author/         Source tác giả được sử dụng, giữ nguyên code
-```
-
 Neural dùng CUDA theo cấu hình. Kết quả mới lưu trong `.runtime/`.
 [Protocol và giới hạn](../configs/protocol.json).

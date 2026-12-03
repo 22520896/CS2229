@@ -1,8 +1,4 @@
-"""Run the saved numeric HPO protocol with the original model worker.
-
-The sampler, auto repeats, split, transforms and training use pipeline/ and workers/.
-Only 'run' starts training. Categorical/SAINT/50K workers are retained in workers/.
-"""
+"""Run numeric HPO; only the run command starts training."""
 import argparse
 from hashlib import sha256
 import json

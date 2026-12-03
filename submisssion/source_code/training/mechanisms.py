@@ -1,8 +1,4 @@
-"""Portable file/CLI adapter to the original published-configuration worker.
-
-check/list/plan do not train. prepare downloads one explicitly selected public
-input. run is the only action that launches fits; it never edits results/ours.
-"""
+"""Plan and run published-configuration experiments without changing saved results."""
 import argparse
 import copy
 from hashlib import md5, sha256

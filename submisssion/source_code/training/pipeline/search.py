@@ -1,9 +1,4 @@
-"""Bounded partial benchmark; original model/split/train/evaluation functions.
-
-Numerical-only suites336/337. Defaults across all tasks come first; then fixed
-random configs. Selection uses outer validation only; test is never consulted.
-Each fit is isolated and checkpointed; failed/censored fits remain in the ledger.
-"""
+"""Numeric HPO with original models, validation selection and per-fit checkpoints."""
 
 import argparse
 import hashlib
@@ -29,11 +24,7 @@ MAX_RUNTIME = 36000
 
 
 class SnapshotKeys(dict):
-    """WandB Config exposes snapshot keys; ordinary dict views cannot mutate.
-
-    Only this container interface is adapted. The original modify_config body,
-    _temp conversion and FT token-width calculation still run unchanged.
-    """
+    """Expose snapshot keys for the original modify_config dictionary updates."""
 
     def keys(self):
         return list(super().keys())
@@ -340,11 +331,7 @@ def run_batch(device, shard, tasks, seconds=MAX_RUNTIME):
 
 
 def compact_numeric(path, result):
-    """Keep independent metric evidence; delete only this harness's bulky files.
-
-    All requested model hashes remain in result metadata. No user upload/model
-    is opened or deleted. Public X is re-fetchable via source/version/checksum.
-    """
+    """Keep numeric evidence and model hashes; remove only redundant worker files."""
     path.resolve().relative_to((ROOT / "artifacts/runs").resolve())
     assert path.name == digest(result["request"])[:16]
     with np.load(path / "arrays.npz", allow_pickle=False) as saved:

@@ -10,14 +10,6 @@ python -m venv .venv
 
 Mở http://127.0.0.1:8503/.
 
-```text
-app/
-├── app.py    Khởi chạy web
-├── web/      Benchmark, kết quả, thí nghiệm tương tác và tiến độ
-├── data/     Kết quả Paper/Ours, cấu hình và bảng tham chiếu
-└── core/     Lõi model và phép biến đổi gốc
-```
-
 - **Demo tương tác:** Benchmark, smoothing, noise/removal, rotation.
 - **Kết quả tự chạy:** so sánh Paper/Ours, từng dataset, xuất CSV.
 - **Tiến độ theo paper:** số trường hợp đã chạy và ngân sách HPO.

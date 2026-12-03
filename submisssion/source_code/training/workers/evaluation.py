@@ -1,8 +1,4 @@
-"""Direct-author cases with predictions captured at the evaluator's real stages.
-
-The frozen v1 worker remains reproducible. No model/evaluator body is rewritten.
-This adapter records predict() outputs already requested by the original code.
-"""
+"""Capture predictions from the original evaluator without extra predict calls."""
 
 import argparse
 import os

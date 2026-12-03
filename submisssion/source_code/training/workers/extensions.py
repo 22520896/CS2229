@@ -1,8 +1,4 @@
-"""Missing paper branches through direct immutable author entrypoints.
-
-SAINT uses tab_survey's actual factory/fit/predict, not the skorch workbench.
-Categorical and50K use generate_dataset and original train/evaluate unchanged.
-"""
+"""Run categorical, SAINT and 50K cases through the original author functions."""
 
 import argparse
 import hashlib
@@ -55,8 +51,7 @@ def default_configuration(model, meta, train_cap):
     )
     if cfg["model_type"] == "skorch":
         cfg.update(model__device="cuda", model__max_epochs=300)
-    # Match the original dictionary-mutation-safe iteration used by existing
-    # sampling adapter; values are still set by the author's modify_config.
+    # Snapshot keys permit the original modify_config to update the dictionary.
     from pipeline.search import SnapshotKeys
 
     return dict(launcher.modify_config(SnapshotKeys(cfg)))
@@ -210,8 +205,7 @@ def worker(job_path, out):
         model_id = digest(job)[:16]
         with threadpool_limits(limits=1):
             fitted = training.train_model(job["seed"], xx[0], yy[0], cat, config, model_id)
-        # Original evaluator reloads best skorch checkpoint. SAINT.fit already
-        # reloads/deletes its best checkpoint in the original implementation.
+        # Skorch reloads here; SAINT.fit already restores its best checkpoint.
         scores = training.evaluate_model(
             fitted,
             xx[0],

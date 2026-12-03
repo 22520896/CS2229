@@ -42,8 +42,7 @@ def modules():
     os.environ["WANDB_MODE"] = "disabled"
     os.environ["WANDB_ERROR_REPORTING"] = "false"
     os.environ["WANDB_SENTRY_DSN"] = ""
-    # Notebook hosts export a Jupyter backend to subprocesses. This isolated
-    # script is headless; only plotting runtime changes, not model arithmetic.
+    # Use a headless backend in worker subprocesses.
     os.environ["MPLBACKEND"] = "Agg"
     training = importlib.import_module("train")
     pipeline = importlib.import_module("generate_dataset_pipeline")

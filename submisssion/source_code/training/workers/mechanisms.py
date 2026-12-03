@@ -325,8 +325,7 @@ def run_searches():
     sys.path.insert(0, str(WORK / "bo-deps"))
     from sweeps import RunState, SweepRun, next_run
 
-    # Both methods receive the same one-dimensional subset and validation metric.
-    # Sweeps 0.2.0 needs two observed trials before making a GP proposal.
+    # Use the same subset/metric; Sweeps needs two observations before a GP proposal.
     parameter = "model__learning_rate"
     output = []
     for task, metric in (("361062", "accuracy"), ("361078", "r2")):

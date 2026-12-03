@@ -76,8 +76,7 @@ def install(source, project, pin):
 def from_kaggle(project, plan_path, input_root=Path("/kaggle/input")):
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     pin = plan["public_cache"]
-    # Only the exact pinned cache from the explicit notebook attachment. Do not
-    # consume arbitrary CSV/uploads or search the user's computer.
+    # Read only the exact pinned cache from the notebook attachment.
     candidates = []
     pattern = (
         "**/" + pin["dataset_reference"].split("/")[1] + "/manifest.json"

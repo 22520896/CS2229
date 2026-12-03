@@ -1,9 +1,4 @@
-"""Decode literal author CSV parameters, without sampling or default merging.
-
-The source is a union CSV. Absent model-specific fields remain absent. Nullable
-tree depth/features/leaf limits map R's NA to None, as in upstream modify_config.
-Any other NA is omitted and uses the original constructor's own signature.
-"""
+"""Read literal CSV parameters; preserve absent fields and nullable tree limits."""
 from decimal import Decimal
 import math
 

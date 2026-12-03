@@ -1,9 +1,4 @@
-"""Versioned data-boundary correction around the unchanged original-model worker.
-
-Legacy workers and accepted notebooks stay byte-identical. This track supports
-one numeric baseline model per process; unsupported diagnostics/uploads fail
-before fitting. It changes no model/loss/optimizer/training body.
-"""
+"""Run one numeric model per process with the verified dtype and RNG adapter."""
 
 import argparse
 import ast
@@ -94,8 +89,7 @@ class Adapter:
             sha(self.cache_root / "tasks" / str(request["dataset"]) / "manifest.json")
             == request["input_manifest_sha256"]
         ), "Pinned v2 input manifest changed"
-        # Only cache I/O is substituted. The frozen adapter still calls the
-        # original splitter and pre-split RNG draw, now with original y dtype.
+        # Replace cache I/O only; retain the original splitter, RNG and target dtype.
         with patch.object(data, "load", self.load):
             xx, ys, rows, rng, provenance = data.prepare(request)
         if "benchmark_config" in request:
@@ -123,11 +117,7 @@ class Adapter:
         return xx, ys, rows, rng, provenance
 
     def author_seeds(self, task, model="rf", index=0):
-        """Execute the frozen author's actual n_iter branch,without training/W&B.
-
-        The original inline branch is compiled unchanged. No new approximation
-        of the repeat thresholds or original data-generation pipeline is used.
-        """
+        """Execute the original n_iter=auto branch without training."""
         import numpy as np
         import openml
 

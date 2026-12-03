@@ -110,8 +110,7 @@ def execute(identifier):
         original, ys, rows, rng, provenance = prepare(request)
         regression = provenance["task"] == "regression"
         training, _, transforms, _, _ = modules()
-        # A local diagnostic calls original transform functions, not a claim to
-        # replay full paper's removal/Gaussianization/rotation/smoothing recipes.
+        # Diagnostic transforms; full paper recipes use the ablation branch.
         case = [a.copy() for a in original]
         if request["case"] == "noise":
             case = list(
@@ -162,8 +161,7 @@ def execute(identifier):
                 )
             cfg = default_config(model_name, regression, device, request["epochs"], request["seed"])
             if "benchmark_config" in request:
-                # Precommitted original search-space configuration, supplied only
-                # by the offline benchmark harness (not a public UI parameter).
+                # Use the configuration frozen by the benchmark planner.
                 cfg = dict(request["benchmark_config"])
                 if model_name in NEURAL:
                     cfg.update(model__device=device, model__max_epochs=request["epochs"])
@@ -210,8 +208,7 @@ def execute(identifier):
 
             checkpoint_path = model_path / "checkpoint"
             checkpoint_path.mkdir()
-            # Original factory is called directly; an extra callback only reports
-            # and cancels, does not alter any loss/optimizer/update/checkpoint rule.
+            # Callbacks report progress and cancellation; the original trainer runs.
             if model_name in NEURAL:
                 original_factory = training.create_model
 
@@ -232,8 +229,7 @@ def execute(identifier):
                     )
                     return raw_model
 
-                # Scoped constructor decoration only; original train_model still
-                # creates its TransformedTargetRegressor/other wrappers unchanged.
+                # Decorate the constructor while retaining the original target wrapper.
                 training.create_model = factory_with_reporting
                 try:
                     with threadpool_limits(limits=1):
@@ -291,8 +287,7 @@ def execute(identifier):
                 key: metrics(y.ravel(), p, regression)
                 for key, y, p in zip(("train", "validation", "test"), ys, predictions)
             }
-            # Direct upstream evaluator on the same restored model; disable its
-            # relative-path checkpoint reload/delete (already restored above).
+            # Evaluate the restored model without reloading/deleting its checkpoint.
             evaluation_cfg = {**cfg, "model__use_checkpoints": False}
             upstream_scores = training.evaluate_model(
                 fitted,

@@ -101,12 +101,7 @@ def validate_request(request):
 
 
 def apply_recipe(original, ys, rng, request, provenance):
-    """Run each original pipeline stage once; capture only hashes/dimensions.
-
-    Calling transform_data one stage at a time exposes real stage outputs. Tests
-    require bitwise equality and identical RNG state with one full upstream call.
-    No selector is fitted on validation/test, no second neural Gaussianization.
-    """
+    """Capture stage hashes/dimensions while preserving original transforms and RNG."""
     from pipeline.fit import numpy_hash
 
     specification = validate_request(request)

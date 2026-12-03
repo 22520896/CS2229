@@ -1,9 +1,4 @@
-"""Immutable fit-level resume with explicit retry lineage and numeric checkpointing.
-
-Reuses original benchmark request/config/seed exactly. Additional request metadata
-only gives each retry a fresh storage ID; trainer ignores these bookkeeping keys.
-No epoch-resume, model approximation, test-guided choices or automatic resubmit.
-"""
+"""Resume unfinished fits from verified numeric checkpoints, without epoch-level resume."""
 
 import argparse
 import hashlib

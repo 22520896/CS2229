@@ -1,8 +1,4 @@
-"""Finite v2 CPU session: one isolated original-model worker per fit.
-
-No legacy continuation entrypoint, implicit retry, optimizer resume or remote API.
-Only numeric predictions/targets/row IDs leave the temporary working directory.
-"""
+"""Run isolated numeric fits with per-fit checkpoints and numeric exports."""
 
 import argparse
 import hashlib
@@ -74,8 +70,7 @@ def mount_cache(mounted, destination, expected_manifest):
             assert sum(i.file_size for i in archive.infolist()) < 16 * 1024**2
             publish(archive.read)
     else:
-        # Kaggle's Dataset service expands an uploaded ZIP into a same-stem
-        # directory. This is transport only; every original file stays SHA-bound.
+        # Kaggle may expand the input ZIP; verify the extracted files against the manifest.
         expanded = manifest_path.parent / "author-v2-inputs"
         assert {
             p.relative_to(expanded).as_posix() for p in expanded.rglob("*") if p.is_file()
@@ -136,11 +131,7 @@ def export(destination, state, output):
 
 
 def discard_temporary_model(path, record, output):
-    """After numeric checkpoint proof, remove only this fit's redundant temp files.
-
-    Fit-level continuation never uses a model pickle or feature matrix. Keeping
-    hundreds of these on Kaggle would needlessly exhaust its temporary disk.
-    """
+    """After checkpoint verification, remove only redundant files from this fit."""
     assert record["state"] == "completed" and path.name == record["id"]
     numeric_name = record["id"] + "/numeric.npz"
     with zipfile.ZipFile(output / "tabular-author-v2-evidence.zip") as archive:

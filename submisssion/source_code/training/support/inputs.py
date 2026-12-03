@@ -1,9 +1,4 @@
-"""Bounded public ARFF transport; validates the same pinned OpenML checksum.
-
-Uses the existing tested range/identity journal when supported. A server that
-does not serve ranges is retried as a whole stream; incomplete bytes never
-become the OpenML cache file. No preprocessing or model statement is changed.
-"""
+"""Download public ARFF data with resumable transport and OpenML checksum verification."""
 from hashlib import md5,sha256
 from pathlib import Path
 import time
