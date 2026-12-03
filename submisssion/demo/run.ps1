@@ -4,7 +4,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = $PSScriptRoot
+if (Test-Path -LiteralPath $Python -PathType Leaf) {
+    $Python = (Resolve-Path -LiteralPath $Python).ProviderPath
+}
+$repo = Join-Path $PSScriptRoot 'app'
 Push-Location -LiteralPath $repo
 try {
     & $Python -m streamlit run demo/app.py --server.address 127.0.0.1 --server.port $Port --server.headless true --server.fileWatcherType none --browser.gatherUsageStats false --client.toolbarMode minimal --theme.base light

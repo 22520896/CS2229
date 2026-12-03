@@ -11,13 +11,17 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "training/source"
+SOURCE = ROOT / "training/engine"
 CONFIGS = ROOT / "configs"
 RUNTIME = ROOT / ".runtime"
+UPSTREAM_ARCHIVE = ROOT / "training/vendor/tabular-benchmark.zip"
+UPSTREAM_ARCHIVE_SHA256 = "0b1c2688514fd9113de53fa3d5fc6a1782f5b9e1d64b9e72ce0d6f8336c808f0"
 
 
 def read(path):
@@ -29,12 +33,46 @@ def configure_paths():
     sys.path[:0] = [str(SOURCE / p) for p in ("src", "notebooks/tabular", "tools/benchmarks", "scripts")]
 
 
+def ensure_upstream(baseline):
+    """Materialize the supplied author source; never download or overwrite edits."""
+    if sha256(UPSTREAM_ARCHIVE.read_bytes()).hexdigest() != UPSTREAM_ARCHIVE_SHA256:
+        raise ValueError("Bundled author archive changed")
+    expected = baseline["sha256_lf"]
+    with zipfile.ZipFile(UPSTREAM_ARCHIVE) as archive:
+        entries = archive.infolist()
+        if len(entries) != len(expected) or {entry.filename for entry in entries} != set(expected):
+            raise ValueError("Unexpected author archive members")
+        if sum(entry.file_size for entry in entries) > 4 * 1024**2:
+            raise ValueError("Author archive exceeds its source-size limit")
+        verified = []
+        for entry in entries:
+            path = (SOURCE / "upstream" / entry.filename).resolve()
+            try:
+                path.relative_to((SOURCE / "upstream").resolve())
+            except ValueError:
+                raise ValueError("Invalid author archive path") from None
+            if entry.is_dir() or stat.S_IFMT(entry.external_attr >> 16) != stat.S_IFREG:
+                raise ValueError("Only regular source files are permitted")
+            content = archive.read(entry)
+            if sha256(content.replace(b"\r\n", b"\n")).hexdigest() != expected[entry.filename]:
+                raise ValueError("Author source checksum differs: " + entry.filename)
+            if path.exists() and sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != expected[entry.filename]:
+                raise ValueError("Preserve modified extracted source: " + entry.filename)
+            verified.append((path, content))
+        for path, content in verified:
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open("xb") as stream:
+                    stream.write(content)
+
+
 def verify_sources():
-    pins = read(CONFIGS / "frozen_training_sources.json")
+    pins = read(SOURCE / "docs/FROZEN_SOURCES.json")
     for name, expected in pins["files"].items():
         if sha256((SOURCE / name).read_bytes()).hexdigest() != expected:
             raise ValueError("Frozen training source changed: " + name)
     baseline = read(SOURCE / "docs/UPSTREAM_BASELINE.json")
+    ensure_upstream(baseline)
     for name, expected in baseline["sha256_lf"].items():
         if sha256((SOURCE / "upstream" / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != expected:
             raise ValueError("Original author source changed: " + name)

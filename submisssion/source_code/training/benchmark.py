@@ -1,7 +1,7 @@
 """Portable input/CLI adapter for the frozen numeric V2 HPO worker.
 
-The sampler, original auto repeats, split, transforms and training stay in source/.
-Only 'run' starts training. Categorical/SAINT/50K source is also retained in source/.
+The sampler, original auto repeats, split, transforms and training stay in engine/.
+Only 'run' starts training. Categorical/SAINT/50K code is also retained in engine/.
 """
 import argparse
 from hashlib import sha256

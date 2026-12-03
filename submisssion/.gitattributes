@@ -1,3 +1,4 @@
 # Preserve frozen source hashes and executed notebook/data bytes across Git checkouts.
 source_code/** -text
-demo/demo/upstream/** -text
+demo/app/demo/upstream/** -text
+demo/app/** -text

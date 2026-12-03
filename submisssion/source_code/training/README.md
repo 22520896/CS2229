@@ -3,8 +3,8 @@
 Python 3.8; chạy từ `source_code/`:
 
 ```powershell
-uv sync --project training/source --frozen
-$trainPython = Join-Path $PWD 'training/source/.venv/Scripts/python.exe'
+uv sync --project training/engine --frozen
+$trainPython = Join-Path $PWD 'training/engine/.venv/Scripts/python.exe'
 ```
 
 **Noise / Rotation / Smoothing** — thay `CELL_ID` bằng mã từ `list`:
@@ -24,7 +24,8 @@ $trainPython = Join-Path $PWD 'training/source/.venv/Scripts/python.exe'
 & $trainPython training/benchmark.py run --plan .runtime/hpo-plan.json --output .runtime/hpo-new
 ```
 
-Code training ở `source/`, model tác giả ở `source/upstream/src/`.
-Worker categorical/SAINT/50K ở `source/notebooks/tabular/`.
+Code thực nghiệm ở `engine/`. Source tác giả giữ nguyên trong
+`vendor/tabular-benchmark.zip`, tự giải nén vào `engine/upstream/` khi chạy.
+Worker categorical/SAINT/50K ở `engine/notebooks/tabular/`.
 Neural cần CUDA theo cấu hình; kết quả mới lưu trong `.runtime/`.
 [Giới hạn thực nghiệm](../configs/protocol.json).
