@@ -1,7 +1,7 @@
-"""Portable input/CLI adapter for the frozen numeric V2 HPO worker.
+"""Run the saved numeric HPO protocol with the original model worker.
 
-The sampler, original auto repeats, split, transforms and training stay in engine/.
-Only 'run' starts training. Categorical/SAINT/50K code is also retained in engine/.
+The sampler, auto repeats, split, transforms and training use pipeline/ and workers/.
+Only 'run' starts training. Categorical/SAINT/50K workers are retained in workers/.
 """
 import argparse
 from hashlib import sha256
@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import sys
 
-import run as package
+import mechanisms as package
 
 
 def prepare(task):
@@ -28,7 +28,7 @@ def prepare(task):
         y = y.astype(np.int64)
     if not np.isfinite(x).all() or not np.isfinite(y).all():
         raise ValueError("Nonfinite public input; do not silently filter rows")
-    folder = package.RUNTIME / "v2-inputs/tasks" / str(task)
+    folder = package.RUNTIME / "numeric-inputs/tasks" / str(task)
     folder.mkdir(parents=True, exist_ok=True)
     arrays = folder / "dataset.npz"
     if arrays.exists():
@@ -54,10 +54,10 @@ def prepare(task):
 def plan(task, model, candidate, output):
     package.verify_sources()
     package.configure_paths()
-    from author_v2 import Adapter, validate_request
-    from tabular_workbench.benchmark import configuration
+    from workers.numeric import Adapter, validate_request
+    from pipeline.search import configuration
 
-    cache = package.RUNTIME / "v2-inputs"
+    cache = package.RUNTIME / "numeric-inputs"
     adapter = Adapter(cache)
     _, _, meta = adapter.load(str(task))
     # Execute the original n_iter=auto branch, never the old fixed-SEEDS planner.
@@ -83,7 +83,7 @@ def execute(plan_path, output):
         raise RuntimeError("Use the supplied Python 3.8 training environment")
     package.verify_sources()
     package.configure_paths()
-    from author_v2 import validate_request
+    from workers.numeric import validate_request
 
     work = package.runtime_path(output)
     work.mkdir(parents=True, exist_ok=False)
@@ -91,8 +91,8 @@ def execute(plan_path, output):
     for index, request in enumerate(plan_data["requests"]):
         validate_request(request)
         request_file = package.save_new(work / ("request-%03d.json" % index), request)
-        package.bounded_process([sys.executable, "-B", str(package.SOURCE / "notebooks/tabular/author_v2.py"),
-                                 "--request", str(request_file), "--cache-root", str(package.RUNTIME / "v2-inputs"),
+        package.bounded_process([sys.executable, "-B", str(package.SOURCE / "workers/numeric.py"),
+                                 "--request", str(request_file), "--cache-root", str(package.RUNTIME / "numeric-inputs"),
                                  "--output-root", str(work / "runs")], work,
                                 package.worker_environment(work, package.RUNTIME / "input-cache"))
         identifier = sha256(json.dumps(request, sort_keys=True, allow_nan=False).encode()).hexdigest()[:16]
